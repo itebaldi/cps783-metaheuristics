@@ -1,0 +1,108 @@
+{
+  "instancias": [
+    {
+      "name": "I_50",
+      "path": "metaheuristics/trabalho/inputs/I_50.txt",
+      "facilidades": 50,
+      "max_time_per_mh": 50,
+      "n_seeds": 10,
+      "max_total_time": 500
+    },
+    {
+      "name": "I_100",
+      "path": "metaheuristics/trabalho/inputs/I_100.txt",
+      "facilidades": 100,
+      "max_time_per_mh": 100,
+      "n_seeds": 10,
+      "max_total_time": 1000
+    },
+    {
+      "name": "I_150",
+      "path": "metaheuristics/trabalho/inputs/I_150.txt",
+      "facilidades": 150,
+      "max_time_per_mh": 150,
+      "n_seeds": 10,
+      "max_total_time": 1500
+    },
+    {
+      "name": "I_200",
+      "path": "metaheuristics/trabalho/inputs/I_200.txt",
+      "facilidades": 200,
+      "max_time_per_mh": 200,
+      "n_seeds": 10,
+      "max_total_time": 2000
+    },
+    {
+      "name": "I_250",
+      "path": "metaheuristics/trabalho/inputs/I_250.txt",
+      "facilidades": 250,
+      "max_time_per_mh": 250,
+      "n_seeds": 10,
+      "max_total_time": 2500
+    },
+    {
+      "name": "I_300",
+      "path": "metaheuristics/trabalho/inputs/I_300.txt",
+      "facilidades": 300,
+      "max_time_per_mh": 300,
+      "n_seeds": 10,
+      "max_total_time": 3000
+    },
+    {
+      "name": "I_400",
+      "path": "metaheuristics/trabalho/inputs/I_400.txt",
+      "facilidades": 400,
+      "max_time_per_mh": 400,
+      "n_seeds": 10,
+      "max_total_time": 4000
+    },
+    {
+      "name": "I_500",
+      "path": "metaheuristics/trabalho/inputs/I_500.txt",
+      "facilidades": 500,
+      "max_time_per_mh": 500,
+      "n_seeds": 10,
+      "max_total_time": 5000
+    },
+    {
+      "name": "I_600",
+      "path": "metaheuristics/trabalho/inputs/I_600.txt",
+      "facilidades": 600,
+      "max_time_per_mh": 600,
+      "n_seeds": 10,
+      "max_total_time": 6000
+    },
+    {
+      "name": "I_700",
+      "path": "metaheuristics/trabalho/inputs/I_700.txt",
+      "facilidades": 700,
+      "max_time_per_mh": 700,
+      "n_seeds": 10,
+      "max_total_time": 7000
+    },
+    {
+      "name": "I_800",
+      "path": "metaheuristics/trabalho/inputs/I_800.txt",
+      "facilidades": 800,
+      "max_time_per_mh": 800,
+      "n_seeds": 10,
+      "max_total_time": 8000
+    },
+    {
+      "name": "I_900",
+      "path": "metaheuristics/trabalho/inputs/I_900.txt",
+      "facilidades": 900,
+      "max_time_per_mh": 900,
+      "n_seeds": 10,
+      "max_total_time": 9000
+    },
+    {
+      "name": "I_1000",
+      "path": "metaheuristics/trabalho/inputs/I_1000.txt",
+      "facilidades": 1000,
+      "max_time_per_mh": 1000,
+      "n_seeds": 10,
+      "max_total_time": 10000
+    }
+  ]
+}
