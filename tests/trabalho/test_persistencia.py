@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 
 def _registro(semente: int, custo: int, fim: str, metodo: str = "GRASP") -> dict:
     return {
@@ -61,3 +63,17 @@ def test_rodadas_de_teste_ficam_fora_da_base_oficial(notebook, tmp_path):
     assert notebook["diretorio_base"](tmp_path, 1.0) == tmp_path
     assert notebook["carregar_rodadas"](tmp_path)[0] == {}
     assert len(notebook["carregar_rodadas"](base_testes)[0]) == 1
+
+
+def test_sementes_da_instancia_usa_o_config_ou_a_quantidade_pedida(notebook):
+    sementes_da_instancia, sementes = (
+        notebook["sementes_da_instancia"],
+        notebook["SEMENTES"],
+    )
+    entrada = {"name": "I_50", "n_seeds": 10}
+
+    assert sementes_da_instancia(entrada) == sementes[:10]
+    assert sementes_da_instancia(entrada, 3) == sementes[:3]
+    for invalida in (0, len(sementes) + 1):
+        with pytest.raises(ValueError, match="sementes"):
+            sementes_da_instancia(entrada, invalida)
