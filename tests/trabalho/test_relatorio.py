@@ -87,7 +87,7 @@ def test_linhas_seguem_a_ordem_do_config_e_dos_metodos(notebook):
 
 def test_gerar_relatorios_exporta_csv_markdown_e_latex(notebook, tmp_path):
     for registro in _grasp():
-        notebook["salvar_rodada"](registro, tmp_path, "2026-12-01")
+        notebook["salvar_rodada"](registro, tmp_path)
 
     notebook["gerar_relatorios"](tmp_path, CONFIG)
 
