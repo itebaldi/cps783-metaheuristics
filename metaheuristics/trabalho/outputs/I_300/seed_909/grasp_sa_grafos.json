@@ -1,0 +1,76 @@
+{
+ "instancia": "I_300",
+ "arquivo": "I_300.txt",
+ "n_facilidades": 300,
+ "n_clientes": 705,
+ "metodo": "GRASP + SA com grafos",
+ "semente": 909,
+ "rodada": 10,
+ "tempo_limite_s": 300.0,
+ "escala_tempo": 1.0,
+ "inicio": "2026-12-02T19:30:20.072-03:00",
+ "status": "ok",
+ "valida": true,
+ "custo_best": 168960,
+ "custo_fixo": 72530,
+ "custo_transporte": 96430,
+ "n_abertas": 141,
+ "avaliacoes": 928,
+ "redes_testadas": 967,
+ "tempo_total_s": 300.1264895419881,
+ "custo_inicial": 174208,
+ "tempo_inicial_s": 3.2443527919822372,
+ "tempo_best_s": 152.51245774998097,
+ "iteracoes": 17,
+ "fases": {
+  "construcao": 84.71052383794449,
+  "fluxo": 215.36080123696593
+ },
+ "historico": [
+  [
+   3.24435183298192,
+   174208
+  ],
+  [
+   73.7704081669799,
+   171202
+  ],
+  [
+   78.61532666700077,
+   171152
+  ],
+  [
+   79.8928040000028,
+   171151
+  ],
+  [
+   152.51245774998097,
+   168960
+  ]
+ ],
+ "progresso": [
+  [
+   1,
+   174208
+  ],
+  [
+   5,
+   171151
+  ],
+  [
+   9,
+   168960
+  ],
+  [
+   17,
+   168960
+  ]
+ ],
+ "fim": "2026-12-02T19:35:20.269-03:00",
+ "ambiente": "local",
+ "plataforma": "macOS-27.2.1-arm64-arm-64bit",
+ "processador": "arm",
+ "n_cpus": 18,
+ "python": "3.11.18",
+ "commit": "d495510"
+}

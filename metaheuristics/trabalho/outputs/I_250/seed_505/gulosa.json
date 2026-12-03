@@ -1,0 +1,57 @@
+{
+ "instancia": "I_250",
+ "arquivo": "I_250.txt",
+ "n_facilidades": 250,
+ "n_clientes": 601,
+ "metodo": "Gulosa",
+ "semente": 505,
+ "rodada": 6,
+ "tempo_limite_s": 250.0,
+ "escala_tempo": 1.0,
+ "inicio": "2026-12-02T13:45:46.694-03:00",
+ "status": "ok",
+ "valida": true,
+ "custo_best": 145074,
+ "custo_fixo": 65480,
+ "custo_transporte": 79594,
+ "n_abertas": 123,
+ "avaliacoes": 545,
+ "tempo_total_s": 250.021613541001,
+ "custo_inicial": 152833,
+ "tempo_inicial_s": 1.1185792909818701,
+ "tempo_best_s": 5.013541249994887,
+ "iteracoes": 1051,
+ "fases": {
+  "construcao": 249.8638184114243
+ },
+ "historico": [
+  [
+   1.118602665985236,
+   152833
+  ],
+  [
+   2.0956963329808787,
+   151094
+  ],
+  [
+   2.77937279100297,
+   147214
+  ],
+  [
+   3.7587272499804385,
+   146023
+  ],
+  [
+   5.013541249994887,
+   145074
+  ]
+ ],
+ "progresso": [],
+ "fim": "2026-12-02T13:49:56.730-03:00",
+ "ambiente": "local",
+ "plataforma": "macOS-27.2.1-arm64-arm-64bit",
+ "processador": "arm",
+ "n_cpus": 18,
+ "python": "3.11.18",
+ "commit": "d495510"
+}
