@@ -1,0 +1,60 @@
+{
+ "instancia": "I_500",
+ "arquivo": "I_500.txt",
+ "n_facilidades": 500,
+ "n_clientes": 1277,
+ "metodo": "GRASP + SA com grafos",
+ "semente": 909,
+ "rodada": 10,
+ "tempo_limite_s": 500.0,
+ "escala_tempo": 1.0,
+ "inicio": "2026-12-03T12:22:03.742-03:00",
+ "status": "ok",
+ "valida": true,
+ "custo_best": 290456,
+ "custo_fixo": 129730,
+ "custo_transporte": 160726,
+ "n_abertas": 243,
+ "avaliacoes": 322,
+ "redes_testadas": 332,
+ "tempo_total_s": 500.0160682910355,
+ "custo_inicial": 291097,
+ "tempo_inicial_s": 40.83789516601246,
+ "tempo_best_s": 279.24528108304366,
+ "iteracoes": 6,
+ "fases": {
+  "construcao": 231.64106312487274,
+  "fluxo": 268.3102832956938
+ },
+ "historico": [
+  [
+   40.83789325004909,
+   291097
+  ],
+  [
+   279.24528108304366,
+   290456
+  ]
+ ],
+ "progresso": [
+  [
+   1,
+   291097
+  ],
+  [
+   3,
+   290456
+  ],
+  [
+   6,
+   290456
+  ]
+ ],
+ "fim": "2026-12-03T12:30:23.882-03:00",
+ "ambiente": "local",
+ "plataforma": "macOS-27.2.1-arm64-arm-64bit",
+ "processador": "arm",
+ "n_cpus": 18,
+ "python": "3.11.18",
+ "commit": "185e468"
+}

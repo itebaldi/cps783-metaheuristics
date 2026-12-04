@@ -1,0 +1,83 @@
+{
+ "instancia": "I_600",
+ "arquivo": "I_600.txt",
+ "n_facilidades": 600,
+ "n_clientes": 1483,
+ "metodo": "GA",
+ "semente": 505,
+ "rodada": 6,
+ "tempo_limite_s": 600.0,
+ "escala_tempo": 1.0,
+ "inicio": "2026-12-03T17:29:54.800-03:00",
+ "status": "ok",
+ "valida": true,
+ "custo_best": 652144,
+ "custo_fixo": 366440,
+ "custo_transporte": 285704,
+ "n_abertas": 569,
+ "avaliacoes": 141,
+ "tempo_total_s": 604.55116945802,
+ "custo_inicial": 660938,
+ "tempo_inicial_s": 268.8079190829885,
+ "tempo_best_s": 578.9656505830353,
+ "iteracoes": 2,
+ "fases": {
+  "populacao_inicial": 268.8078551249928,
+  "geracoes": 335.74322029104223
+ },
+ "historico": [
+  [
+   4.4674566659959964,
+   671862
+  ],
+  [
+   31.385246040998027,
+   671641
+  ],
+  [
+   44.84853058302542,
+   662565
+  ],
+  [
+   139.0092938329908,
+   661357
+  ],
+  [
+   188.2785145409871,
+   660938
+  ],
+  [
+   359.26799254101934,
+   654878
+  ],
+  [
+   458.7248783329851,
+   653132
+  ],
+  [
+   578.9656505830353,
+   652144
+  ]
+ ],
+ "progresso": [
+  [
+   0,
+   660938
+  ],
+  [
+   1,
+   653132
+  ],
+  [
+   2,
+   652144
+  ]
+ ],
+ "fim": "2026-12-03T17:39:59.520-03:00",
+ "ambiente": "local",
+ "plataforma": "macOS-27.2.1-arm64-arm-64bit",
+ "processador": "arm",
+ "n_cpus": 18,
+ "python": "3.11.18",
+ "commit": "185e468"
+}
