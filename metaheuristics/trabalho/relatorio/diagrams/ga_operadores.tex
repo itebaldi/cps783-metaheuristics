@@ -1,0 +1,6 @@
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{diagrams/ga_operadores.excalidraw.png}
+\caption{Operadores do algoritmo genético. O melhor indivíduo passa direto para a nova geração (elitismo), e cada vaga restante recebe um imigrante aleatório (10\%) ou um filho gerado por torneio, cruzamento e mutação (90\%). Cada pai é o melhor de dois indivíduos sorteados, e o filho só entra se a decodificação gerar uma solução completa. O cruzamento gera um único filho. A ordem dos clientes copia o Pai~1 até um corte em ponto sorteado e completa com os clientes que faltam, na ordem do Pai~2 (C2, já copiado, é pulado); o corte pode cair após a primeira, a segunda ou a terceira posição. Cada lista de preferência é herdada inteira de um dos pais, por sorteio. A mutação faz duas trocas independentes, cada uma com 30\% de chance, e pode haver as duas, só uma ou nenhuma: dois clientes trocam de posição na ordem, e duas facilidades trocam de posição na lista de um cliente sorteado. O Pai~1 é o cromossomo da Figura~\ref{fig:ga-cromossomo}.}
+\label{fig:ga-operadores}
+\end{figure}
