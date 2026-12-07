@@ -1,0 +1,258 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage{sbpo-template}
+% O modelo do SBPO usa latin1; aqui o arquivo é UTF-8, então os acentos podem
+% ser digitados direto.
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazilian]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{url}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+
+\usepackage[square]{natbib}
+\usepackage{indentfirst}
+
+% hyperref tem de vir por último, depois de todos os outros pacotes.
+\usepackage{hyperref}
+% DEBUG: colore citações, remissões internas e URLs. Comente a linha abaixo
+% e descomente a seguinte para gerar a versão de submissão, em preto.
+\hypersetup{colorlinks=true, citecolor=OliveGreen, linkcolor=BrickRed, urlcolor=MidnightBlue}
+%\hypersetup{hidelinks}
+
+\title{Uma análise comparativa de metaheurísticas para o problema de localização de facilidades capacitadas com conflitos entre clientes}
+
+\begin{document}
+
+\maketitle
+
+% A versão submetida não pode ter nomes de autores: comente os dois blocos
+% \author abaixo. Eles voltam na versão final, depois do aceite.
+\author{
+\name{Luciana Dias}
+\institute{Engenharia de Sistemas e Computação, PESC/Coppe}
+\iaddress{Universidade Federal do Rio de Janeiro, Rio de Janeiro, Brasil}
+% TODO: e-mail da Luciana
+\email{e-mail}
+}
+
+\author{
+\name{Isadora de Moura Tebaldi}
+\institute{Engenharia de Sistemas e Computação, PESC/Coppe}
+\iaddress{Universidade Federal do Rio de Janeiro, Rio de Janeiro, Brasil}
+\email{itebaldi@cos.ufrj.br}
+}
+
+\vspace{8mm}
+\begin{resumo}
+% No máximo 150 palavras, iguais às cadastradas no sistema de submissão.
+\end{resumo}
+
+\bigskip
+\begin{palchaves}
+Primeira, Segunda, Terceira.
+
+\bigskip
+\noindent{Tópicos (indique, em ordem de PRIORIDADE, o(s) tópico(s) de seu artigo)}
+\end{palchaves}
+
+\vspace{8mm}
+
+\begin{abstract}
+% Tradução fiel do resumo, também com no máximo 150 palavras.
+\end{abstract}
+
+\bigskip
+\begin{keywords}
+First keyword. Second keyword. Last keyword.
+
+\bigskip
+\noindent{Paper topics (indicate in order of PRIORITY the paper topic(s))}
+\end{keywords}
+
+\newpage
+\section{Introdução}
+\label{sec:introducao}
+
+O Problema de Localização de Facilidades Capacitadas (\textit{Capacitated Facility Location Problem} -- CFLP) é um problema clássico de otimização combinatória que consiste em determinar quais facilidades devem ser abertas e como distribuir o atendimento aos clientes, de modo a minimizar os custos fixos de abertura e os custos variáveis de transporte. A solução deve garantir o atendimento integral da demanda dos clientes, respeitando as capacidades das facilidades. Esse problema possui aplicações em diferentes áreas, como logística, planejamento de redes de distribuição e localização de centros de abastecimento.
+
+Neste trabalho, considera-se a variante de múltiplas fontes de atendimento (\textit{multi-source}), na qual a demanda de um cliente pode ser distribuída entre diferentes facilidades, incorporando restrições de incompatibilidade que impedem determinados pares de clientes de compartilharem uma mesma facilidade, como em situações de armazenamento ou distribuição de produtos quimicamente incompatíveis. Essas características ampliam a complexidade do CFLP, que já pertence à classe dos problemas NP-difíceis, tornando a obtenção de soluções ótimas por métodos exatos computacionalmente custosa para instâncias de grandes dimensões. Nesse contexto, as metaheurísticas constituem uma alternativa para a obtenção de soluções de boa qualidade em tempo computacional limitado, por meio de mecanismos de diversificação e intensificação do espaço de busca.
+
+Entre as estratégias consideradas neste trabalho, destacam-se o \textit{Greedy Randomized Adaptive Search Procedure} (GRASP), o \textit{Simulated Annealing} (SA) e os Algoritmos Genéticos (AG). Enquanto o GRASP combina construções gulosas aleatorizadas com procedimentos de busca local, o SA permite a aceitação probabilística de soluções de pior qualidade, favorecendo a exploração de diferentes regiões do espaço de busca. Os Algoritmos Genéticos, por sua vez, utilizam uma população de soluções que evolui por meio de operadores de seleção, cruzamento e mutação.
+
+O objetivo deste trabalho é desenvolver e avaliar cinco estratégias de resolução para o CFLP com múltiplas fontes de atendimento e incompatibilidades entre clientes: heurística gulosa com reinícios, GRASP, GRASP combinado com Simulated Annealing, Algoritmo Genético e uma abordagem híbrida baseada em GRASP, Simulated Annealing e grafos. Como principal contribuição metodológica, a abordagem híbrida utiliza grafos de conflitos para representar as incompatibilidades entre clientes e explorar diferentes configurações de atendimento, enquanto um algoritmo de fluxo de custo mínimo otimiza as quantidades transportadas para cada configuração viável. As estratégias são comparadas experimentalmente quanto à qualidade das soluções, à convergência, à robustez e ao desempenho computacional em instâncias de diferentes dimensões.
+
+O restante deste artigo está organizado da seguinte forma. A Seção~\ref{sec:trabalhos_relacionados} apresenta os trabalhos relacionados ao problema e às estratégias de resolução. A Seção~\ref{sec:definicao_problema} descreve o problema e sua formulação matemática. A Seção~\ref{sec:metodologia_resolucao} detalha os métodos implementados, enquanto a Seção~\ref{sec:metodologia_experimental} apresenta o protocolo experimental adotado. Os resultados e suas respectivas análises são discutidos na Seção~\ref{sec:resultados_discussao}. Por fim, a Seção~\ref{sec:conclusao} apresenta as conclusões e as perspectivas de trabalhos futuros.
+
+\section{Trabalhos Relacionados}
+\label{sec:trabalhos_relacionados}
+Localização de facilidades:	CFLP, múltiplas fontes e incompatibilidades
+
+Metaheurísticas:	GRASP, Simulated Annealing e Algoritmos Genéticos
+
+Métodos híbridos:	Combinação de metaheurísticas com grafos e métodos exatos
+
+\section{Definição do Problema}
+\label{sec:definicao_problema}
+Apresentar os conjuntos, parâmetros e características do problema.
+
+\input{tables/notacao_problema.tex}
+
+\subsection{Formulação Matemática}
+\label{subsec:formulacao_matematica}
+A função objetivo é:
+\[
+\min Z =
+\sum_{j\in J}f_jy_j+
+\sum_{i\in I}\sum_{j\in J}c_{ij}x_{ij}
+\]
+
+Sujeita às restrições de atendimento integral da demanda, capacidade, abertura das facilidades e incompatibilidade entre clientes.
+
+\subsection{Representação Gráfica}
+\label{subsec:representacao_grafica}
+\input{figures/gulosa_toy.tex}
+A Figura~\ref{fig:gulosa-toy} deve ajudar o leitor a compreender que um cliente pode ser atendido por mais de uma facilidade, mas clientes conflitantes não podem compartilhar a mesma facilidade. Aqui explicar os conflitos dos clientes.
+
+\section{Metodologia}
+\label{sec:metodologia}
+
+\subsection{Representação e Avaliação das Soluções}
+\label{subsec:representacao_avaliacao}
+Explicar os componentes compartilhados pelas implementações:
+- Matriz de alocação.
+- Vetor de facilidades abertas.
+- Função de custo.
+- Validação de demanda, capacidade e conflitos.
+- Tratamento de soluções inviáveis.
+Isso evita repetir essas explicações em cada algoritmo.
+
+\subsection{Heurística Gulosa com Reinícios}
+\label{subsec:heuristica_gulosa}
+Descrever a construção inicial:
+1. Ordenação das facilidades pela razão custo fixo/capacidade.
+2. Seleção das facilidades.
+3. Alocação dos clientes.
+4. Verificação das incompatibilidades.
+5. Aleatorização e reinícios.
+Pseudocódigo 1: construção gulosa aleatorizada.
+
+É importante não chamar a implementação de gulosa puramente determinística, pois ela utiliza reinícios e prioridades aleatorizadas.
+
+\subsection{GRASP e GRASP com Simulated Annealing}
+\label{subsec:grasp_sa}
+Pseudocódigo 2: GRASP com critérios alternativos de aceitação.
+
+Essa comparação permite investigar especificamente o efeito da introdução do SA na busca local.
+
+\subsection{Algoritmo Genético}
+\label{subsec:algoritmo_genetico}
+Descrever a abordagem populacional como uma alternativa às estratégias anteriores.
+
+Um aspecto interessante da implementação é que o cromossomo não representa diretamente as quantidades transportadas. Ele representa duas estruturas de permutações.
+
+Depois, explicar os operadores genéticos: seleção por torneio, cruzamento de permutações, mutação por troca, elitismo e introdução de cromossomos aleatórios.
+
+Pseudocódigo 3: Algoritmo Genético.
+
+\subsection{GRASP com Simulated Annealing e Grafos}
+\label{subsec:grasp_sa_grafos}
+
+\subsubsection{Grafo de Conflitos}
+\label{subsubsec:grafo_conflitos}
+O conjunto de clientes habilitados em uma mesma facilidade deve constituir um conjunto independente nesse grafo.
+\input{diagrams/grafo_conflitos.tex}
+
+\subsubsection{Rede de Fluxo de Custo Mínimo}
+\label{subsubsec:fluxo_custo_minimo}
+Explicar como uma configuração de ligações permitidas é transformada em uma rede de transporte.
+
+
+O principal diferencial metodológico é a separação das decisões combinatórias das decisões de quantidade.
+
+A metaheurística explora quais ligações devem existir. O algoritmo network\_simplex, do NetworkX, determina a distribuição de menor custo para cada configuração viável.
+
+Uma ressalva importante: o fluxo é ótimo para a configuração escolhida, não necessariamente para o CFLP completo.
+
+\input{diagrams/rede_fluxo.tex}
+
+\subsubsection{Construção e Exploração das Configurações}
+\label{subsubsec:construcao_exploracao}
+Apresentar os operadores já implementados:
+
+Operador	Efeito
+
+Inclusão: Adiciona um cliente às ligações permitidas
+Remoção: Remove uma ligação existente
+Fechamento: Remove as ligações de uma facilidade
+Tratamento de conflitos: Remove ligações incompatíveis com o cliente incluído
+Reotimização: Recalcula o fluxo de custo mínimo
+
+Pseudocódigo 4: GRASP + SA com grafos e fluxo de custo mínimo.
+
+
+\section{Experimento}
+\label{sec:experimento}
+
+\subsection{Instâncias}
+\label{subsec:instancias}
+O tempo limite de cada execução é proporcional ao número de facilidades.
+
+Eu acrescentaria uma tabela com número de facilidades, número de clientes, número de conflitos, densidade do grafo de conflitos e razão entre capacidade total e demanda total.
+
+Essas características podem ajudar a explicar por que a abordagem com grafos funciona melhor em algumas instâncias do que em outras.
+
+\subsection{Protocolo Experimental}
+\label{subsec:protocolo_experimental}
+Os experimentos foram executados em um servidor Linux com dois processadores Intel Xeon Gold 6430, totalizando 64 núcleos físicos, 128 CPUs lógicas e 2,0 TiB de RAM. As 700 rodadas foram distribuídas entre oito processos paralelos na CPU. O tempo total de execução foi de aproximadamente 10 h 20 min 25 s (versão sem ajuste do Claude)
+
+\subsection{Configuração dos Parâmetros}
+\label{subsec:configuracao_parametros}
+Vocês já possuem uma função que gera a tabela de parâmetros automaticamente.
+
+Eu utilizaria essa tabela no artigo, acompanhada da justificativa dos principais parâmetros: \(\alpha\) da RCL, temperatura inicial, fator de resfriamento, tamanho da população, taxa de mutação e limite de passos da busca local.
+
+\subsection{Métricas de Avaliação}
+\label{subsec:metricas_avaliacao}
+
+\input{tables/metricas_avaliacao.tex}
+
+\section{Resultados e Discussão}
+\label{sec:resultados_discussao}
+
+\subsection{Validação das Soluções}
+\label{subsec:validacao_solucoes}
+
+\subsection{Qualidade das Soluções}
+\label{subsec:qualidade_solucoes}
+
+\subsection{Convergência e Robustez}
+\label{subsec:convergencia_robustez}
+
+\subsection{Escalabilidade e Esforço Computacional}
+\label{subsec:escalabilidade}
+
+\subsection{Análise da Abordagem Híbrida}
+\label{subsec:analise_abordagem_hibrida}
+
+\section{Conclusão}
+\label{sec:conclusao}
+
+% Cada tabela e cada figura fica no próprio arquivo, em tables/ ou figures/,
+% e entra no texto onde for citada, por exemplo:
+% \input{tables/resultados.tex}
+% \input{figures/convergencia.tex}
+
+% Provisório: lista todo o refs.bib enquanto o texto ainda não cita nada.
+% Sem nenhuma citação, o BibTeX para com erro.
+\nocite{*}
+
+\bibliographystyle{sbpo}
+\bibliography{refs}
+
+\end{document}

@@ -208,3 +208,13 @@ __marimo__/
 
 # Plots gerados
 plots/
+
+# Artefatos de compilação LaTeX do artigo (metaheuristics/trabalho/relatorio).
+# Fica versionado só o .pdf, para a revisão sem precisar compilar.
+*.aux
+*.blg
+*.bbl
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
