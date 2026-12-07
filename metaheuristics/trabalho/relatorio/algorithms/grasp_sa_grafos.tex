@@ -1,0 +1,40 @@
+\begin{algorithm}[!htb]
+\caption{GRASP + SA com grafos e fluxo de custo mínimo}
+\label{alg:grasp-sa-grafos}
+\SetKwInput{KwConfiguracao}{Configuração}
+\SetKwInput{KwAvaliacao}{Avaliação}
+\KwIn{tempo limite, largura $\alpha$ da lista restrita, número de passos da busca local, temperatura inicial $T_0$ e fator de resfriamento $\beta$}
+\KwOut{melhor solução encontrada}
+\KwConfiguracao{para cada facilidade $j$, o conjunto $A_j$ dos clientes que ela pode atender, sem dois clientes em conflito (um conjunto independente no grafo de conflitos)}
+\KwAvaliacao{\FluxoMinimo{$A$} resolve a rede da Figura~\ref{fig:rede-fluxo}, que decide quanto enviar por cada ligação, e falha se a demanda não puder ser toda atendida}
+$D^0 \gets$ as mesmas facilidades iniciais da gulosa (Algoritmo~\ref{alg:gulosa})\;
+\textit{melhor} $\gets$ nenhuma\;
+\While{houver tempo}{
+    \textit{disponíveis} $\gets D^0$ ou todas as facilidades, alternando a cada reinício\;
+    \textit{solução} $\gets$ \Construir{\textit{disponíveis}, ordem aleatória}, com a regra do GRASP (Algoritmo~\ref{alg:grasp-sa})\;
+    \lIf{a construção falhou}{passa ao próximo reinício}
+    $A_j \gets$ clientes atendidos por $j$ na \textit{solução}, para cada facilidade $j$\;
+    \While{houver ligação nova e sem conflito numa facilidade usada}{
+        sorteia uma dessas ligações $(j, i)$ entre as de menor custo $c_{ij}$, como na lista restrita do GRASP\;
+        acrescenta $i$ a $A_j$\;
+    }
+    \textit{atual} $\gets$ \FluxoMinimo{$A$}\;
+    \lIf{a rede falhou}{passa ao próximo reinício}
+    guarda \textit{atual} como \textit{melhor}, se for mais barata\;
+    $T \gets T_0$\;
+    \For{cada passo da busca local}{
+        $A' \gets A$; sorteia uma facilidade $j$ e um movimento\;
+        \uIf{o movimento for o fechamento (chance de 1/5)}{esvazia $A'_j$\;}
+        \uElseIf{for a remoção (1/5)}{retira de $A'_j$ um cliente sorteado\;}
+        \ElseIf{for a inclusão (3/5)}{acrescenta a $A'_j$ um cliente sorteado e retira os que conflitam com ele\;}
+        \textit{vizinha} $\gets$ \FluxoMinimo{$A'$} \tcp*{reotimização}
+        \If{a rede não falhou}{
+            guarda \textit{vizinha} como \textit{melhor}, se for mais barata\;
+            $\Delta \gets$ custo de \textit{vizinha} $-$ custo de \textit{atual}\;
+            \lIf{$\Delta \leq 0$, ou com probabilidade $e^{-\Delta / T}$}{$A \gets A'$ e \textit{atual} $\gets$ \textit{vizinha}}
+        }
+        $T \gets \beta\, T$ \tcp*{resfria}
+    }
+}
+\Return{\textit{melhor}}
+\end{algorithm}

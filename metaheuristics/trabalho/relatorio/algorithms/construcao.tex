@@ -1,0 +1,20 @@
+\begin{algorithm}[!htb]
+\caption{Construção de uma solução, usada por todos os métodos}
+\label{alg:construcao}
+\KwIn{facilidades disponíveis, ordem dos clientes e regra de escolha da facilidade, definida por cada método}
+\KwOut{solução $(x, y)$, ou falha se algum cliente ficar sem atendimento}
+começa sem nenhum envio: $x_{ij} \gets 0$ para todo cliente $i$ e toda facilidade $j$\;
+\textit{livre}$_j \gets C_j$ nas facilidades disponíveis e $0$ nas demais\;
+\ForEach{cliente $i$, na ordem dada}{
+    \textit{falta} $\gets d_i$\;
+    \While{\textit{falta} $> 0$}{
+        \textit{candidatas} $\gets$ facilidades com capacidade livre que não atendem nenhum cliente em conflito com $i$\;
+        \lIf{não houver candidatas}{\Return{falha}}
+        $j \gets$ a candidata indicada pela regra de escolha\;
+        $q \gets \min(\textit{falta}, \textit{livre}_j)$ \tcp*{quanto $j$ ainda pode enviar}
+        envia $q$ unidades de $j$ para $i$ e desconta $q$ de \textit{falta} e de \textit{livre}$_j$\;
+    }
+}
+abre só as facilidades que receberam algum envio\;
+\Return{$(x, y)$}
+\end{algorithm}

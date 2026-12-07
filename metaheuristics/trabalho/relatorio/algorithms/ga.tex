@@ -1,0 +1,25 @@
+\begin{algorithm}[!htb]
+\caption{Algoritmo genético}
+\label{alg:ga}
+\SetKwInput{KwCromossomo}{Cromossomo}
+\SetKwInput{KwDecodificacao}{Decodificação}
+\KwIn{tempo limite, tamanho da população $N$ e taxa de mutação $p_m$}
+\KwOut{melhor solução encontrada}
+\KwCromossomo{a ordem de atendimento dos clientes e, para cada cliente, uma lista de preferência das facilidades}
+\KwDecodificacao{\FuncSty{Construir} (Algoritmo~\ref{alg:construcao}) com todas as facilidades, a ordem do cromossomo e a regra ``a primeira facilidade da lista do cliente que esteja entre as candidatas''; cromossomos que não geram uma solução completa são descartados}
+\textit{população} $\gets N$ cromossomos aleatórios que geram soluções completas\;
+\While{houver tempo}{
+    \textit{nova} $\gets$ o melhor indivíduo de \textit{população} \tcp*{elitismo}
+    \While{\textit{nova} tiver menos de $N$ indivíduos}{
+        \eComChance{10\%}{
+            \textit{filho} $\gets$ um cromossomo aleatório \tcp*{imigrante}
+        }{
+            \textit{pai}$_1 \gets$ \Torneio{\textit{população}};\quad \textit{pai}$_2 \gets$ \Torneio{\textit{população}}\;
+            \textit{filho} $\gets$ \Mutar{\Cruzar{\textit{pai}$_1$, \textit{pai}$_2$}, $p_m$}\;
+        }
+        \lIf{\textit{filho} gerar uma solução completa}{acrescenta \textit{filho} a \textit{nova}}
+    }
+    \textit{população} $\gets$ \textit{nova}\;
+}
+\Return{\textit{melhor}}
+\end{algorithm}
