@@ -1,6 +1,6 @@
-\begin{figure}[!htb]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{diagrams/grafos_busca.excalidraw.png}
-\caption{Movimentos da busca no GRASP + SA com grafos, a partir da configuração da Figura~\ref{fig:rede-fluxo} (custo 241). Cada passo sorteia uma facilidade e um movimento: a inclusão põe um cliente e tira os que conflitam com ele, a remoção tira um cliente, e o fechamento tira todas as ligações. Depois de cada movimento, o fluxo de custo mínimo é recalculado e pode mudar todos os envios; na inclusão de C3 em F1, por exemplo, C1 passa a ser atendido por F3. As linhas tracejadas cinza são ligações sem fluxo, e as vermelhas, ligações retiradas. Se a rede não atende toda a demanda, o movimento é descartado; senão, o SA decide se aceita a nova configuração, como no GRASP + SA (Figura~\ref{fig:busca-local}).}
+\caption{Movimentos da busca no GRASP + SA com grafos, a partir da configuração da Figura~\ref{fig:rede-fluxo}. Tracejado cinza: ligação sem fluxo; vermelho: ligação retirada.}
 \label{fig:grafos-busca}
 \end{figure}

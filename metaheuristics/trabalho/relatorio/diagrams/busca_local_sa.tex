@@ -1,6 +1,6 @@
-\begin{figure}[!htb]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{diagrams/busca_local_sa.excalidraw.png}
-\caption{Busca local do GRASP e do GRASP + SA a partir da solução decodificada na Figura~\ref{fig:ga-cromossomo}, de custo 243. Na transferência, parte do envio de um cliente passa para outra facilidade com capacidade livre. Na troca, dois clientes trocam a mesma quantidade entre duas facilidades, sem mudar a carga de nenhuma: aqui, C2 manda 1 unidade de F2 para F3, e C3 manda 1 de F3 para F2. Todas as mudanças permitidas pioram o custo, e a única que melhoraria é proibida pelo conflito entre C1 e C3; por isso, o GRASP para nesse ótimo local. O SA pode aceitar a piora de 8 (com 52\% de chance no início), que abre espaço em F2 e leva a 241, o ótimo do exemplo.}
+\caption{Movimentos da busca local e critérios de aceitação do GRASP e do GRASP + SA, no exemplo da Figura~\ref{fig:exemplo-cflp}.}
 \label{fig:busca-local}
 \end{figure}

@@ -1,6 +1,6 @@
-\begin{figure}[!htb]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{diagrams/grafos_ligacoes.excalidraw.png}
-\caption{Construção da configuração no GRASP + SA com grafos, no exemplo da Figura~\ref{fig:construcao-gulosa-grasp}. A alocação do GRASP, aqui com os clientes na ordem C1, C2, C3 e C4, define as ligações iniciais. Depois, as facilidades usadas ganham ligações novas, sorteadas numa lista restrita pelo custo de transporte por unidade, com o mesmo limite do GRASP, $\textit{mín} + \alpha\, (\textit{máx} - \textit{mín})$, até não sobrar candidata. Uma ligação deixa de ser candidata quando a facilidade já atende um cliente em conflito com ela, para que os clientes de cada facilidade formem um conjunto independente no grafo de conflitos: F1--C3 e F2--C1 começam fora, e F3--C3 sai quando F3 recebe C1. Como F3--C1 é mais barata, ela sempre entra antes de F3--C3, e neste exemplo a configuração final não depende dos sorteios.}
+\caption{Construção da configuração de ligações no GRASP + SA com grafos, no exemplo da Figura~\ref{fig:exemplo-cflp}.}
 \label{fig:grafos-ligacoes}
 \end{figure}

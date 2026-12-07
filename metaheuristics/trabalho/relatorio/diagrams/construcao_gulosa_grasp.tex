@@ -1,6 +1,6 @@
-\begin{figure}[!htb]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{diagrams/construcao_gulosa_grasp.excalidraw.png}
-\caption{Escolha da facilidade na construção da gulosa e do GRASP, no exemplo das Figuras~\ref{fig:ga-cromossomo} e~\ref{fig:ga-operadores}, agora com custos. Na gulosa, cada custo de transporte é multiplicado por um sorteio entre 1 e 1,5, e vence o menor; na primeira tentativa não há sorteio. Para C3, F1 vence em 81\% das tentativas e F2 em 19\%; F3 nunca vence, porque seu menor valor (12) passa do maior valor de F1 (9). No GRASP, a nota soma ao transporte o custo fixo por unidade de capacidade, enquanto a facilidade ainda não foi usada, e o sorteio fica entre as facilidades com nota até $\textit{mín} + \alpha\, (\textit{máx} - \textit{mín})$. Para C3, esse limite é 15,35 com $\alpha = 0{,}05$ e 17,1 com $\alpha = 0{,}3$. Para C2, depois que C1 abriu F1, a nota de F1 perde a parcela do custo fixo e, com $\alpha = 0{,}05$, só F1 entra na lista, embora o transporte por F2 seja mais barato: usar uma facilidade já aberta evita outro custo fixo.}
+\caption{Escolha da facilidade na construção da gulosa e do GRASP, no exemplo da Figura~\ref{fig:exemplo-cflp}.}
 \label{fig:construcao-gulosa-grasp}
 \end{figure}

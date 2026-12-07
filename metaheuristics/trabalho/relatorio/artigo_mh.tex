@@ -7,6 +7,18 @@
 \usepackage[brazilian]{babel}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
+% Flutuantes: com muitas figuras grandes, os limites padrão do LaTeX empurram
+% quase todas para o fim. Estes valores deixam uma figura ocupar até 90% da
+% página e formar páginas só de figuras; o placeins impede que uma figura
+% passe para a seção seguinte (\FloatBarrier faz o mesmo nas subseções).
+\usepackage[section]{placeins}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.7}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
 \usepackage{booktabs}
 \usepackage{tabularx}
 \usepackage{url}
@@ -103,7 +115,7 @@ Entre as estratégias consideradas neste trabalho, destacam-se o \textit{Greedy 
 
 O objetivo deste trabalho é desenvolver e avaliar cinco estratégias de resolução para o CFLP com múltiplas fontes de atendimento e incompatibilidades entre clientes: heurística gulosa com reinícios, GRASP, GRASP combinado com Simulated Annealing, Algoritmo Genético e uma abordagem híbrida baseada em GRASP, Simulated Annealing e grafos. Como principal contribuição metodológica, a abordagem híbrida utiliza grafos de conflitos para representar as incompatibilidades entre clientes e explorar diferentes configurações de atendimento, enquanto um algoritmo de fluxo de custo mínimo otimiza as quantidades transportadas para cada configuração viável. As estratégias são comparadas experimentalmente quanto à qualidade das soluções, à convergência, à robustez e ao desempenho computacional em instâncias de diferentes dimensões.
 
-O restante deste artigo está organizado da seguinte forma. A Seção~\ref{sec:trabalhos_relacionados} apresenta os trabalhos relacionados ao problema e às estratégias de resolução. A Seção~\ref{sec:definicao_problema} descreve o problema e sua formulação matemática. A Seção~\ref{sec:metodologia_resolucao} detalha os métodos implementados, enquanto a Seção~\ref{sec:metodologia_experimental} apresenta o protocolo experimental adotado. Os resultados e suas respectivas análises são discutidos na Seção~\ref{sec:resultados_discussao}. Por fim, a Seção~\ref{sec:conclusao} apresenta as conclusões e as perspectivas de trabalhos futuros.
+O restante deste artigo está organizado da seguinte forma. A Seção~\ref{sec:trabalhos_relacionados} apresenta os trabalhos relacionados ao problema e às estratégias de resolução. A Seção~\ref{sec:definicao_problema} descreve o problema e sua formulação matemática. A Seção~\ref{sec:metodologia} detalha os métodos implementados, enquanto a Seção~\ref{sec:experimento} apresenta o protocolo experimental adotado. Os resultados e suas respectivas análises são discutidos na Seção~\ref{sec:resultados_discussao}. Por fim, a Seção~\ref{sec:conclusao} apresenta as conclusões e as perspectivas de trabalhos futuros.
 
 \section{Trabalhos Relacionados}
 \label{sec:trabalhos_relacionados}
@@ -115,115 +127,232 @@ Métodos híbridos:	Combinação de metaheurísticas com grafos e métodos exato
 
 \section{Definição do Problema}
 \label{sec:definicao_problema}
-Apresentar os conjuntos, parâmetros e características do problema.
+
+Sejam $I$ o conjunto de clientes, $J$ o conjunto de facilidades candidatas à abertura e $P$ o conjunto de pares de clientes incompatíveis. Cada cliente $i \in I$ possui uma demanda $d_i$, enquanto cada facilidade $j \in J$ possui uma capacidade de atendimento $C_j$ e um custo fixo de abertura $f_j$. O transporte de uma unidade de demanda entre a facilidade $j$ e o cliente $i$ está associado a um custo $c_{ij}$.
+
+O problema consiste em determinar quais facilidades devem ser abertas e as quantidades transportadas entre facilidades e clientes, minimizando o custo total de abertura e transporte. A demanda de cada cliente pode ser distribuída entre múltiplas facilidades, desde que seja integralmente atendida e que as capacidades disponíveis sejam respeitadas. Adicionalmente, clientes pertencentes a um mesmo par de incompatibilidade não podem ser atendidos por uma mesma facilidade.
+
+A notação utilizada na formulação matemática do problema é apresentada na Tabela~\ref{tab:notacao-problema}.
 
 \input{tables/notacao_problema.tex}
 
 \subsection{Formulação Matemática}
 \label{subsec:formulacao_matematica}
-A função objetivo é:
-\[
-\min Z =
-\sum_{j\in J}f_jy_j+
-\sum_{i\in I}\sum_{j\in J}c_{ij}x_{ij}
-\]
+A função objetivo, apresentada na Equação~\eqref{eq:funcao_objetivo}, consiste em minimizar o custo total da solução, composto pelos custos fixos de abertura das facilidades e pelos custos variáveis de transporte.
 
-Sujeita às restrições de atendimento integral da demanda, capacidade, abertura das facilidades e incompatibilidade entre clientes.
+\begin{equation}
+    \min Z =
+    \sum_{j \in J} f_j y_j +
+    \sum_{i \in I} \sum_{j \in J} c_{ij} x_{ij}
+    \label{eq:funcao_objetivo}
+\end{equation}
+
+Uma solução é considerada viável quando a demanda de cada cliente é integralmente atendida, podendo ser distribuída entre múltiplas facilidades, e a capacidade de atendimento de cada facilidade é respeitada. Além disso, somente facilidades abertas podem atender clientes, e nenhum par de clientes incompatíveis pode compartilhar uma mesma facilidade. As quantidades transportadas são representadas por valores inteiros não negativos ($x_{ij} \in \mathbb{Z}_{\geq 0}$), enquanto a abertura das facilidades é representada por variáveis binárias ($y_j \in \{0,1\}$).
 
 \subsection{Representação Gráfica}
 \label{subsec:representacao_grafica}
-\input{figures/gulosa_toy.tex}
-A Figura~\ref{fig:gulosa-toy} deve ajudar o leitor a compreender que um cliente pode ser atendido por mais de uma facilidade, mas clientes conflitantes não podem compartilhar a mesma facilidade. Aqui explicar os conflitos dos clientes.
+O problema pode ser representado por um grafo bipartido $G_b = (I \cup J, E_b)$, no qual os vértices correspondem aos clientes e às facilidades, e as arestas representam as possíveis ligações de atendimento. Cada facilidade está associada à sua capacidade e ao custo fixo de abertura, cada cliente à sua demanda e cada aresta ao respectivo custo unitário de transporte.
+
+Complementarmente, as incompatibilidades entre clientes podem ser representadas por um grafo não dirigido $G_c = (I,P)$, denominado grafo de conflitos, no qual cada aresta indica um par de clientes incompatíveis. Assim, o conjunto de clientes atendidos por uma mesma facilidade deve constituir um conjunto independente em $G_c$. Essas representações fundamentam a abordagem híbrida descrita na Seção~\ref{subsec:grasp_sa_grafos}.
+
+A Figura~\ref{fig:exemplo-cflp} ilustra as duas representações numa instância pequena, com três facilidades e quatro clientes, que serve de exemplo para os métodos da Seção~\ref{sec:metodologia}. Em $G_b$, cada facilidade traz sua capacidade e seu custo fixo, e os custos unitários de transporte aparecem na tabela ao lado; $G_c$ tem um único conflito, entre C1 e C3. A solução mostrada na parte inferior é a ótima do exemplo, com custo $158 + 83 = 241$ (custos fixos mais transporte). Ela atende toda a demanda, respeita as capacidades e não coloca C1 e C3 numa mesma facilidade. Uma facilidade pode atender um cliente só em parte, como F1 e F2 fazem com C2.
+
+\input{diagrams/exemplo_cflp.tex}
 
 \section{Metodologia}
 \label{sec:metodologia}
+Para a resolução do problema, foram implementadas cinco estratégias heurísticas e metaheurísticas, que se diferenciam pela representação das soluções e pelos mecanismos de construção e exploração do espaço de busca. A heurística gulosa com reinícios, o GRASP, o GRASP combinado com Simulated Annealing e o Algoritmo Genético constituem métodos de referência para a avaliação da abordagem híbrida baseada em GRASP, Simulated Annealing e grafos. Todos os métodos utilizam a mesma função objetivo e o mesmo procedimento de validação das soluções, permitindo uma comparação sob critérios comuns de custo e viabilidade.
 
 \subsection{Representação e Avaliação das Soluções}
 \label{subsec:representacao_avaliacao}
-Explicar os componentes compartilhados pelas implementações:
-- Matriz de alocação.
-- Vetor de facilidades abertas.
-- Função de custo.
-- Validação de demanda, capacidade e conflitos.
-- Tratamento de soluções inviáveis.
-Isso evita repetir essas explicações em cada algoritmo.
+
+Independentemente da estratégia de resolução, uma solução é representada por uma matriz de alocação $X$, de dimensão $|I| \times |J|$, e um vetor binário de abertura de facilidades $\mathbf{y}$, de dimensão $|J|$. Cada elemento $x_{ij}$ da matriz corresponde à quantidade transportada da facilidade $j$ para o cliente $i$, enquanto cada elemento $y_j$ indica se a facilidade está aberta.
+
+A avaliação das soluções é realizada pela função objetivo apresentada na Equação~\eqref{eq:funcao_objetivo}. Um procedimento de validação compartilhado pelos cinco métodos verifica o atendimento integral das demandas, os limites de capacidade, as restrições de abertura, as incompatibilidades entre clientes e os domínios das variáveis. Apenas soluções viáveis são consideradas na atualização da melhor solução encontrada.
+
+A Tabela~\ref{tab:comparacao_metodos} sintetiza as diferentes representações e estratégias de busca adotadas pelos métodos implementados.
+
+\begin{table}[!htbp]
+    \centering
+    \caption{Características dos métodos de resolução implementados.}
+    \label{tab:comparacao_metodos}
+    \begin{tabularx}{\textwidth}{llX}
+        \toprule
+        \textbf{Método} & \textbf{Representação} & \textbf{Estratégia de busca} \\
+        \midrule
+        Gulosa com reinícios & Matriz de alocação & Construções gulosas aleatorizadas \\
+        GRASP & Matriz de alocação & Construção e busca local \\
+        GRASP + SA & Matriz de alocação & Aceitação probabilística de pioras \\
+        Algoritmo Genético & Permutações & Evolução populacional \\
+        GRASP + SA com grafos & Conjuntos de ligações & Exploração combinatória e fluxo de custo mínimo \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Os cinco métodos compartilham um procedimento de construção de soluções, apresentado no Algoritmo~\ref{alg:construcao}. A construção percorre os clientes em uma ordem predefinida, selecionando facilidades com capacidade disponível e sem incompatibilidades com os clientes já atendidos. A cada alocação, são atualizadas a demanda restante do cliente e a capacidade disponível da facilidade. Os métodos diferenciam-se pela ordem de atendimento dos clientes e pelo critério de seleção das facilidades.
 
 \input{algorithms/construcao.tex}
 
+\FloatBarrier
 \subsection{Heurística Gulosa com Reinícios}
 \label{subsec:heuristica_gulosa}
-Descrever a construção inicial:
-1. Ordenação das facilidades pela razão custo fixo/capacidade.
-2. Seleção das facilidades.
-3. Alocação dos clientes.
-4. Verificação das incompatibilidades.
-5. Aleatorização e reinícios.
+
+A heurística gulosa utiliza o procedimento de construção do Algoritmo~\ref{alg:construcao}, priorizando inicialmente as facilidades com menor razão entre custo fixo e capacidade ($f_j/C_j$), até que a capacidade acumulada seja suficiente para atender à demanda total.
+
+Na primeira tentativa, os clientes são ordenados de acordo com o número de incompatibilidades e, em caso de empate, pela maior demanda. A seleção das facilidades considera o menor custo unitário de transporte entre as candidatas viáveis. Nas tentativas seguintes, são introduzidas perturbações aleatórias nos custos de transporte e na ordem de atendimento dos clientes, permitindo a construção de diferentes soluções.
+
+A Figura~\ref{fig:construcao-gulosa-grasp} ilustra o efeito dessas perturbações na seleção das facilidades. Cada custo de transporte é multiplicado por um fator sorteado entre 1 e 1,5, e vence a facilidade de menor valor. Para o cliente C3, F1 vence em 81\% das tentativas e F2 em 19\%; F3 nunca vence, pois seu menor valor (12) supera o maior valor possível de F1 (9). A mesma figura compara o critério guloso com a construção utilizada pelo GRASP, descrita na Seção~\ref{subsec:grasp_sa}.
+
+\input{diagrams/construcao_gulosa_grasp.tex}
+
+Conforme apresentado no Algoritmo~\ref{alg:gulosa}, o procedimento de construção é repetido até atingir o limite de tempo, armazenando a solução viável de menor custo encontrada.
+
 \input{algorithms/gulosa.tex}
 
-É importante não chamar a implementação de gulosa puramente determinística, pois ela utiliza reinícios e prioridades aleatorizadas.
-
+\FloatBarrier
 \subsection{GRASP e GRASP com Simulated Annealing}
 \label{subsec:grasp_sa}
+
+O GRASP combina uma fase de construção gulosa aleatorizada com uma fase de busca local. Diferentemente da heurística gulosa, a seleção das facilidades é realizada por meio de uma lista restrita de candidatos (\textit{Restricted Candidate List} -- RCL), construída a partir dos custos de transporte e, para facilidades ainda não utilizadas, da razão entre custo fixo e capacidade.
+
+Conforme ilustrado na Figura~\ref{fig:construcao-gulosa-grasp}, o parâmetro $\alpha$ controla a amplitude da lista de candidatos, equilibrando o caráter guloso e a aleatoriedade da construção. Entram na lista as facilidades cuja nota, dada pela soma desses dois termos, não ultrapassa $\textit{mín} + \alpha\,(\textit{máx} - \textit{mín})$; para C3, esse limite é 15,35 com $\alpha = 0{,}05$ e 17,1 com $\alpha = 0{,}3$. Depois que C1 é alocado em F1, a nota de F1 perde a parcela do custo fixo e, com $\alpha = 0{,}05$, apenas F1 entra na lista de C2, embora o transporte por F2 seja mais barato: aproveitar uma facilidade já aberta evita um novo custo fixo.
+
+A busca local explora dois tipos de movimentos: a transferência de quantidades entre facilidades e a troca de quantidades entre clientes atendidos por diferentes facilidades. Na transferência, parte do envio de um cliente passa para outra facilidade com capacidade livre; na troca, dois clientes trocam a mesma quantidade entre duas facilidades, sem alterar a carga de nenhuma. Ambos os movimentos devem preservar as restrições de viabilidade do problema.
+
+Na implementação do GRASP, apenas movimentos que reduzem o custo da solução atual são aceitos. Na variante GRASP + SA, soluções de maior custo podem ser aceitas com probabilidade dada pela Equação~\eqref{eq:aceitacao_sa}, em que $\Delta$ representa a variação do custo e $T$ a temperatura corrente.
+
+\begin{equation}
+    p(\Delta,T) = e^{-\Delta/T}, \quad \Delta > 0
+    \label{eq:aceitacao_sa}
+\end{equation}
+
+A Figura~\ref{fig:busca-local} ilustra os movimentos de vizinhança e a diferença entre os critérios de aceitação, a partir de uma solução viável de custo 243. Todos os movimentos permitidos pioram o custo, e o único que o reduziria é proibido pelo conflito entre C1 e C3; o GRASP, portanto, para nesse ótimo local. O SA pode aceitar uma piora de 8, com 52\% de chance no início da busca, que libera capacidade em F2 e leva à solução de custo 241, ótima para o exemplo.
+
+\input{diagrams/busca_local_sa.tex}
+
+O Algoritmo~\ref{alg:grasp-sa} apresenta a estrutura compartilhada pelos dois métodos, diferenciados pelo critério de aceitação das soluções vizinhas e pelo mecanismo de resfriamento utilizado no SA.
+
 \input{algorithms/grasp_sa.tex}
 
-Essa comparação permite investigar especificamente o efeito da introdução do SA na busca local.
 
+\FloatBarrier
 \subsection{Algoritmo Genético}
 \label{subsec:algoritmo_genetico}
-Descrever a abordagem populacional como uma alternativa às estratégias anteriores.
 
-Um aspecto interessante da implementação é que o cromossomo não representa diretamente as quantidades transportadas. Ele representa duas estruturas de permutações.
+O Algoritmo Genético utiliza uma abordagem populacional na qual cada indivíduo é representado por duas estruturas de permutações: a ordem de atendimento dos clientes e uma lista de preferência de facilidades para cada cliente. Essa representação indireta permite explorar diferentes configurações sem codificar explicitamente as quantidades transportadas.
 
-Depois, explicar os operadores genéticos: seleção por torneio, cruzamento de permutações, mutação por troca, elitismo e introdução de cromossomos aleatórios.
+A decodificação do cromossomo utiliza o procedimento de construção apresentado no Algoritmo~\ref{alg:construcao}, respeitando a ordem dos clientes e suas respectivas preferências. Cada cliente, na ordem, é atendido pela primeira facilidade da sua lista que tenha capacidade livre e não atenda cliente em conflito com ele. A Figura~\ref{fig:ga-cromossomo} exemplifica esse processo, incluindo o tratamento das incompatibilidades e a distribuição da demanda entre múltiplas facilidades: C3 não pode usar F1, que já atende C1, e tem a demanda dividida entre F2 e F3. A solução decodificada, de custo 243, é a mesma de onde parte a busca local da Figura~\ref{fig:busca-local}.
+
+\input{diagrams/ga_cromossomo.tex}
+
+A evolução da população ocorre por meio de seleção por torneio, cruzamento, mutação e elitismo. O cruzamento combina as ordens de atendimento e as listas de preferência dos indivíduos selecionados, enquanto a mutação realiza trocas de posições nessas estruturas. A introdução de indivíduos aleatórios contribui para a diversificação da população.
+
+A Figura~\ref{fig:ga-operadores} detalha os operadores utilizados e o processo de formação de uma nova geração. O melhor indivíduo passa direto para a geração seguinte, e cada vaga restante recebe um imigrante aleatório (10\%) ou um filho gerado por torneio, cruzamento e mutação (90\%). No torneio, cada pai é o melhor de dois indivíduos sorteados. O cruzamento gera um único filho: a ordem dos clientes copia o primeiro pai até um ponto de corte sorteado e é completada com os clientes restantes na ordem do segundo pai, e cada lista de preferência é herdada inteira de um dos pais. A mutação realiza duas trocas independentes, cada uma com 30\% de chance: dois clientes trocam de posição na ordem, e duas facilidades trocam de posição na lista de um cliente sorteado. Apenas indivíduos cuja decodificação produz uma solução viável são incorporados à população.
+
+\input{diagrams/ga_operadores.tex}
+
+O procedimento completo é apresentado no Algoritmo~\ref{alg:ga}.
 
 \input{algorithms/ga.tex}
 
+
+\FloatBarrier
 \subsection{GRASP com Simulated Annealing e Grafos}
 \label{subsec:grasp_sa_grafos}
 
+A abordagem híbrida diferencia-se das anteriores por separar as decisões combinatórias referentes às ligações de atendimento das decisões relacionadas às quantidades transportadas. A metaheurística explora configurações de ligações permitidas, enquanto um algoritmo de fluxo de custo mínimo determina as quantidades transportadas.
+
 \subsubsection{Grafo de Conflitos}
 \label{subsubsec:grafo_conflitos}
-O conjunto de clientes habilitados em uma mesma facilidade deve constituir um conjunto independente nesse grafo.
+
+A partir do grafo de conflitos $G_c = (I,P)$, apresentado na Seção~\ref{subsec:representacao_grafica}, define-se, para cada facilidade $j$, um conjunto $A_j$ de clientes habilitados ao atendimento. Para garantir o respeito às incompatibilidades, cada conjunto $A_j$ deve constituir um conjunto independente em $G_c$, isto é, nenhum par de seus vértices pode estar conectado por uma aresta de conflito.
+
+A Figura~\ref{fig:grafo-conflito} exemplifica, num grafo à parte com cinco clientes, conjuntos de clientes que podem ou não compartilhar uma mesma facilidade: C2 e C5 podem, assim como C3, C4 e C5, mas C1 e C5 não, pois estão ligados por uma aresta de conflito. Essa representação permite incorporar as restrições de incompatibilidade diretamente na estrutura das configurações exploradas pela metaheurística.
+
 \input{diagrams/grafo_conflitos.tex}
 
+\FloatBarrier
 \subsubsection{Rede de Fluxo de Custo Mínimo}
 \label{subsubsec:fluxo_custo_minimo}
-Explicar como uma configuração de ligações permitidas é transformada em uma rede de transporte.
 
+Uma vez definida a configuração de atendimento $A = (A_j)_{j \in J}$, as ligações permitidas são transformadas em uma rede de fluxo. A rede é composta por um vértice de origem, vértices associados às facilidades e vértices associados aos clientes. Os arcos entre a origem e as facilidades são limitados pelas respectivas capacidades, enquanto os arcos entre facilidades e clientes representam as ligações permitidas e seus custos unitários de transporte.
 
-O principal diferencial metodológico é a separação das decisões combinatórias das decisões de quantidade.
+O algoritmo de fluxo de custo mínimo, implementado por meio do procedimento \texttt{network\_simplex} da biblioteca NetworkX, determina as quantidades transportadas que minimizam o custo de transporte para a configuração considerada. Configurações que não permitem o atendimento integral das demandas são descartadas.
 
-A metaheurística explora quais ligações devem existir. O algoritmo network\_simplex, do NetworkX, determina a distribuição de menor custo para cada configuração viável.
-
-Uma ressalva importante: o fluxo é ótimo para a configuração escolhida, não necessariamente para o CFLP completo.
+A Figura~\ref{fig:rede-fluxo} ilustra a transformação de uma configuração em uma rede de fluxo e a obtenção das quantidades transportadas, usando as ligações construídas na Figura~\ref{fig:grafos-ligacoes}. A origem S envia a demanda total, de 15 unidades, às facilidades. Embora uma configuração possa permitir diversas ligações, apenas aquelas necessárias à solução do subproblema recebem fluxo positivo; no exemplo, só 5 das 9 ligações.
 
 \input{diagrams/rede_fluxo.tex}
 
+O custo total da configuração é obtido pela soma do custo de transporte determinado pelo fluxo e dos custos fixos das facilidades habilitadas. Ligações sem fluxo não geram custo, mas toda facilidade com alguma ligação paga o custo fixo. Dessa forma, a solução do subproblema é ótima para a configuração considerada, mas não necessariamente para o problema completo; no exemplo, o custo obtido, 241, coincide com o ótimo.
+
+\FloatBarrier
 \subsubsection{Construção e Exploração das Configurações}
 \label{subsubsec:construcao_exploracao}
-Apresentar os operadores já implementados:
 
-Operador	Efeito
+A configuração inicial é obtida a partir de uma solução construída pelo GRASP. As ligações de atendimento dessa solução são utilizadas para definir os conjuntos iniciais $A_j$, posteriormente ampliados por meio da inclusão de novas ligações compatíveis, selecionadas a partir de uma lista restrita de candidatos.
 
-Inclusão: Adiciona um cliente às ligações permitidas
-Remoção: Remove uma ligação existente
-Fechamento: Remove as ligações de uma facilidade
-Tratamento de conflitos: Remove ligações incompatíveis com o cliente incluído
-Reotimização: Recalcula o fluxo de custo mínimo
+A Figura~\ref{fig:grafos-ligacoes} exemplifica esse procedimento, desde a alocação inicial até a construção da configuração de ligações permitidas. As novas ligações partem das facilidades já utilizadas e são sorteadas numa lista restrita pelo custo unitário de transporte, com o mesmo limite do GRASP, $\textit{mín} + \alpha\,(\textit{máx} - \textit{mín})$, até não restar candidata. Uma ligação deixa de ser candidata quando a facilidade já atende um cliente em conflito com ela, o que mantém cada $A_j$ independente em $G_c$: no exemplo, F1--C3 e F2--C1 nunca são candidatas, e F3--C3 deixa de ser quando F3 recebe C1.
+
+\input{diagrams/grafos_ligacoes.tex}
+
+A busca local atua diretamente sobre os conjuntos $A_j$, utilizando três movimentos de vizinhança: inclusão de um cliente, remoção de um cliente e fechamento de uma facilidade. No movimento de inclusão, eventuais clientes incompatíveis com o novo cliente são removidos do conjunto, preservando a propriedade de conjunto independente.
+
+Após cada movimento, o fluxo de custo mínimo é recalculado, permitindo a redistribuição das quantidades transportadas entre todas as ligações disponíveis. A Figura~\ref{fig:grafos-busca} ilustra os três movimentos e seus efeitos sobre a configuração e a solução resultante, a partir da configuração de custo 241. Cada passo sorteia uma facilidade e um movimento. Na inclusão de C3 em F1, por exemplo, o novo fluxo passa a atender C1 por F3, e o custo sobe para 264; já o fechamento de F2 deixa a rede sem capacidade para toda a demanda, e o movimento é descartado.
+
+\input{diagrams/grafos_busca.tex}
+
+As configurações viáveis são avaliadas segundo a função objetivo do problema, e sua aceitação segue o critério probabilístico do Simulated Annealing, apresentado na Equação~\eqref{eq:aceitacao_sa}. O procedimento completo é apresentado no Algoritmo~\ref{alg:grasp-sa-grafos}.
 
 \input{algorithms/grasp_sa_grafos.tex}
-
 
 \section{Experimento}
 \label{sec:experimento}
 
 \subsection{Instâncias}
 \label{subsec:instancias}
-O tempo limite de cada execução é proporcional ao número de facilidades.
+Para a avaliação experimental dos métodos implementados, foram selecionadas 13 instâncias de diferentes dimensões, contendo entre 50 e 1.000 facilidades, 115 e 2.305 clientes e 383 e 142.457 pares de clientes incompatíveis. Essa variação permite analisar o comportamento das estratégias de resolução à medida que o problema aumenta de dimensão.
 
-Eu acrescentaria uma tabela com número de facilidades, número de clientes, número de conflitos, densidade do grafo de conflitos e razão entre capacidade total e demanda total.
+A Tabela~\ref{tab:caracteristicas_instancias} apresenta as características das instâncias, considerando o número de facilidades ($|J|$), o número de clientes ($|I|$), o número de pares conflitantes ($|P|$), a densidade do grafo de conflitos e a razão entre a capacidade total disponível e a demanda total.
 
-Essas características podem ajudar a explicar por que a abordagem com grafos funciona melhor em algumas instâncias do que em outras.
+\begin{table}[!htb]
+    \centering
+    \caption{Características das instâncias experimentais.}
+    \label{tab:caracteristicas_instancias}
+    \begin{tabular}{lrrrrr}
+        \toprule
+        \textbf{Instância} &
+        $\boldsymbol{|J|}$ &
+        $\boldsymbol{|I|}$ &
+        $\boldsymbol{|P|}$ &
+        \textbf{Densidade (\%)} &
+        \textbf{Cap./Dem.} \\
+        \midrule
+        I\_50   & 50    & 115   & 383     & 5,84 & 2,22 \\
+        I\_100  & 100   & 253   & 1.718   & 5,39 & 2,07 \\
+        I\_150  & 150   & 345   & 3.447   & 5,81 & 2,27 \\
+        I\_200  & 200   & 479   & 6.292   & 5,50 & 2,24 \\
+        I\_250  & 250   & 601   & 9.750   & 5,41 & 2,12 \\
+        I\_300  & 300   & 705   & 13.701  & 5,52 & 2,21 \\
+        I\_400  & 400   & 1.012 & 27.635  & 5,40 & 2,00 \\
+        I\_500  & 500   & 1.277 & 43.632  & 5,36 & 2,04 \\
+        I\_600  & 600   & 1.483 & 59.477  & 5,41 & 2,08 \\
+        I\_700  & 700   & 1.733 & 83.291  & 5,55 & 2,11 \\
+        I\_800  & 800   & 2.020 & 109.668 & 5,38 & 2,04 \\
+        I\_900  & 900   & 2.159 & 126.847 & 5,45 & 2,21 \\
+        I\_1000 & 1.000 & 2.305 & 142.457 & 5,36 & 2,24 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Observa-se que, apesar do crescimento expressivo do número de pares conflitantes, a densidade dos grafos de conflitos permanece entre 5,36\% e 5,84\%, enquanto a razão entre capacidade total e demanda total varia entre aproximadamente 2,00 e 2,27. Essa relativa homogeneidade permite investigar o impacto do aumento das dimensões do problema sem grandes variações nessas características estruturais.
+
+Complementarmente às instâncias experimentais, utiliza-se uma instância de pequeno porte, denominada \textit{toy}, composta por quatro facilidades e dez clientes, com o objetivo de ilustrar o funcionamento das estratégias implementadas e verificar a viabilidade das soluções obtidas.
+
+A Figura~\ref{fig:grasp-sa-grafos-toy} apresenta a melhor solução encontrada entre os cinco métodos nas execuções ilustrativas, permitindo visualizar a distribuição das demandas, a utilização das capacidades das facilidades e as ligações de atendimento.
+
+\input{figures/grasp_sa_grafos_toy.tex}
+
+A Figura~\ref{fig:comparacao-toy} apresenta as curvas de convergência dos cinco métodos para a instância \textit{toy}, permitindo comparar a evolução do melhor custo encontrado ao longo das avaliações da função objetivo. Essa instância possui caráter ilustrativo, sendo a análise comparativa de desempenho realizada a partir das 13 instâncias experimentais.
 
 \subsection{Protocolo Experimental}
 \label{subsec:protocolo_experimental}
