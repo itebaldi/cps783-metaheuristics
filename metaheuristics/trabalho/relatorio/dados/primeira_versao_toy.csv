@@ -1,0 +1,15 @@
+# Primeira versão: instância toy, orçamento de 400 avaliações viáveis por rodada, 20/11/2026.
+# Fonte: saída da célula "Comparação na instância carregada" do Colab de 20/11
+# (as mesmas saídas ficaram no notebook Trabalho_MH_Grafos.ipynb de 760a5a6 a 63bf9dd).
+# Cada valor é o melhor custo da rodada (semente x método).
+Semente,Gulosa,GRASP,GRASP + SA,GRASP + SA com grafos,GA
+42,7962,8407,7970,7932,7983
+101,7951,8438,8259,7932,7932
+202,7932,8267,8398,7932,7932
+303,7983,8343,8403,7932,7962
+404,7962,8034,8463,7932,7947
+505,7970,8052,8444,7932,7971
+606,7932,8147,7972,7932,7962
+707,7970,8147,8492,7932,7970
+808,7932,8387,8297,7932,7932
+909,7932,8211,8458,7932,7947

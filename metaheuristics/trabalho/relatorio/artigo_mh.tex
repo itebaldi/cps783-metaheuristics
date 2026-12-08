@@ -352,20 +352,61 @@ A Figura~\ref{fig:grasp-sa-grafos-toy} apresenta a melhor solução encontrada e
 
 \input{figures/grasp_sa_grafos_toy.tex}
 
-A Figura~\ref{fig:comparacao-toy} apresenta as curvas de convergência dos cinco métodos para a instância \textit{toy}, permitindo comparar a evolução do melhor custo encontrado ao longo das avaliações da função objetivo. Essa instância possui caráter ilustrativo, sendo a análise comparativa de desempenho realizada a partir das 13 instâncias experimentais.
+Nas rodadas com parada por tempo, a \textit{toy} não diferencia os métodos: na segunda versão, os cinco obtêm custo 7.932 nas 10 sementes e, na terceira, só o GRASP + SA não chega a esse custo em todas as sementes, com média de 7.938,8 (Tabelas~\ref{tab:versao-2} e~\ref{tab:versao-3}, no Anexo~\ref{sec:resultados_versoes}). Essa instância possui caráter ilustrativo, sendo a análise comparativa de desempenho realizada a partir das 13 instâncias experimentais.
 
 \subsection{Protocolo Experimental}
 \label{subsec:protocolo_experimental}
 Os experimentos foram executados em um servidor Linux com dois processadores Intel Xeon Gold 6430, totalizando 64 núcleos físicos, 128 CPUs lógicas e 2,0 TiB de RAM. As 700 rodadas foram distribuídas entre oito processos paralelos na CPU. O tempo total de execução foi de aproximadamente 10 h 20 min 25 s (versão sem ajuste do Claude)
 
+\FloatBarrier
+\subsection{Histórico das Versões}
+\label{subsec:historico_versoes}
+Os resultados foram obtidos em três versões do código, resumidas na Tabela~\ref{tab:versoes}. As tabelas e os gráficos de cada versão estão no Anexo~\ref{sec:resultados_versoes}. Nos gráficos, a distância de um método em uma instância é a diferença entre o seu custo médio nas 10 sementes e o menor custo encontrado por qualquer método nessa instância, em porcentagem desse menor custo.
+
+\begin{table}[!htbp]
+\centering
+\caption{Versões do experimento.}
+\label{tab:versoes}
+\small
+\begin{tabularx}{\textwidth}{@{}llXlr@{}}
+\toprule
+Versão & Data & Principal mudança & Instâncias & Rodadas \\
+\midrule
+Primeira & 20/11/2026 & Primeira implementação dos cinco métodos, com parada após 400 avaliações viáveis & \textit{toy} & 50 \\
+Segunda & 05--06/12/2026 & Parada por tempo, com limite de $|J|$ segundos, e execução no servidor & \textit{toy}, I\_50 a I\_1000 & 700 \\
+Terceira & 06--07/12/2026 & Nova nota e $\alpha = 0{,}05$ na lista restrita; temperatura inicial do GRASP + SA proporcional ao custo & \textit{toy}, I\_50 a I\_1000 & 700 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A primeira versão foi executada no Google Colab, apenas na instância \textit{toy}, com 10 sementes por método e parada após 400 avaliações viáveis por rodada (Tabela~\ref{tab:versao-1}). O GRASP + SA com grafos obteve custo 7.932 nas 10 sementes, o menor custo observado na \textit{toy}. A gulosa e o GA ficaram próximos, com médias de 7.952,6 e 7.953,8, e também chegaram a 7.932 em algumas sementes. O GRASP e o GRASP + SA ficaram acima, com médias de 8.243,3 e 8.315,6.
+
+A segunda versão passou a encerrar cada rodada pelo tempo, com limite de $|J|$ segundos, e foi executada no servidor, na \textit{toy} e nas 13 instâncias (Tabela~\ref{tab:versao-2} e Figura~\ref{fig:versao-2}). A gulosa obteve a menor média em 8 das 13 instâncias, da I\_300 à I\_1000; o GRASP + SA com grafos, da I\_100 à I\_250; e o GA, na I\_50. O GRASP e o GRASP + SA ficaram de 78\% a 185\% acima do menor custo de cada instância, quase iguais entre si, e o método com grafos chegou a 20\% na I\_900. Rodadas locais anteriores, feitas entre 30/11 e 03/12 com o mesmo código nas instâncias I\_50 a I\_600, serviram de base para o diagnóstico descrito a seguir.
+
+O diagnóstico encontrou dois problemas na lista restrita e um no SA. A nota de cada facilidade somava ao custo de transporte o custo fixo dividido pela quantidade alocada, de modo que o primeiro cliente de uma facilidade fechada pagava sozinho toda a abertura. Com $\alpha = 0{,}35$, a lista aceitava quase todas as facilidades. Já a temperatura inicial $T = 100$ não acompanhava a escala dos custos, que vão de dezenas a centenas de milhares: uma piora de 500 já tinha probabilidade de aceitação abaixo de 1\%, e o SA praticamente não aceitava pioras.
+
+A terceira versão corrigiu esses pontos e foi executada com as mesmas instâncias, sementes e limites de tempo (Tabela~\ref{tab:versao-3} e Figura~\ref{fig:versao-3}). No GRASP, no GRASP + SA e no método com grafos, a nota passou a dividir o custo fixo pela capacidade da facilidade, repartindo a abertura entre os clientes que ela pode atender, e o $\alpha$ caiu para 0,05. A temperatura inicial do GRASP + SA passou a ser 5\% do custo da construção de cada reinício; o método com grafos manteve $T = 100$. Nessa versão, o GRASP + SA com grafos obteve a menor média nas 13 instâncias, de 0,5\% a 1,9\% acima do menor custo. O GRASP e o GRASP + SA caíram para 8\% a 22\%, ainda quase iguais entre si. A gulosa e o GA, que não mudaram, repetiram os custos da segunda versão, com diferença de no máximo 0,6\% nas médias. A distância da gulosa subiu para 15\% a 39\% porque o menor custo de cada instância baixou, e não porque a gulosa piorou. O GA ficou de 14\% a 112\% e se afasta mais à medida que a instância cresce.
+
 \subsection{Configuração dos Parâmetros}
 \label{subsec:configuracao_parametros}
-Vocês já possuem uma função que gera a tabela de parâmetros automaticamente.
+A Tabela~\ref{tab:parametros} reúne os parâmetros de cada método na terceira versão. Todos os métodos usam as mesmas 10 sementes (42, 101, 202, 303, 404, 505, 606, 707, 808 e 909) e param após $|J|$ segundos, sem limite de avaliações, reinícios ou gerações.
 
-Eu utilizaria essa tabela no artigo, acompanhada da justificativa dos principais parâmetros: \(\alpha\) da RCL, temperatura inicial, fator de resfriamento, tamanho da população, taxa de mutação e limite de passos da busca local.
+\input{tables/parametros.tex}
+
+A largura $\alpha = 0{,}05$ da lista restrita e a temperatura inicial do GRASP + SA resultaram do diagnóstico descrito na Seção~\ref{subsec:historico_versoes}. Nesse método, a temperatura inicial de cada reinício é a fração $\tau = 0{,}05$ do custo da solução construída, e por isso acompanha a escala dos custos, que cresce com a instância. O método com grafos manteve a temperatura fixa $T_0 = 100$, porque, na I\_50, temperaturas proporcionais ao custo da construção pioraram os seus resultados. Nos dois métodos, a temperatura é multiplicada por $\beta = 0{,}97$ a cada passo: ao fim dos 120 passos do GRASP + SA, resta cerca de 2,6\% da temperatura inicial e, ao fim dos 80 passos do método com grafos, cerca de 8,7\%. No GRASP + SA, isso faz o SA aceitar pioras com mais frequência no começo da busca e, perto do fim, quase só melhorias.
+% TODO: justificar os 120 e 80 passos da busca local e os parâmetros do GA
+% (população 60, mutação 0,30 e imigrantes 10%).
 
 \subsection{Métricas de Avaliação}
 \label{subsec:metricas_avaliacao}
+As métricas da Tabela~\ref{tab:metricas-avaliacao} são calculadas para cada par instância-método sobre as 10 rodadas, uma por semente. Best é o menor custo final entre as rodadas, AvgV é a média desses custos e StdV, o seu desvio-padrão amostral. BIni é o menor custo da primeira solução de cada rodada e mede a qualidade da construção antes da melhoria. AvgTIni e AvgTTB são os tempos médios até a primeira solução e até a melhor solução da rodada; como toda rodada dura o tempo limite, o AvgTTB indica quando cada método deixou de melhorar. AvgAval é o número médio de avaliações da função objetivo, e Falhas conta as rodadas em que o método não devolveu solução viável.
+
+A melhor solução conhecida (BKS) de uma instância é o menor Best obtido entre os cinco métodos nessa instância, e não um valor da literatura. A distância média a ela é
+\begin{equation}
+\text{AvgGapBKS} = \frac{\text{AvgV} - \text{BKS}}{\text{BKS}} \times 100,
+\label{eq:avggapbks}
+\end{equation}
+a mesma distância usada nos gráficos do Anexo~\ref{sec:resultados_versoes}.
 
 \input{tables/metricas_avaliacao.tex}
 
@@ -402,5 +443,26 @@ Eu utilizaria essa tabela no artigo, acompanhada da justificativa dos principais
 
 \bibliographystyle{sbpo}
 \bibliography{refs}
+
+\clearpage
+\appendix
+\section{Resultados por Versão}
+\label{sec:resultados_versoes}
+Este anexo reúne os resultados de cada versão descrita na Seção~\ref{subsec:historico_versoes}. As tabelas trazem o custo médio e o melhor custo das 10 sementes de cada método, com a menor média de cada instância em negrito. A partir da segunda versão, os gráficos mostram a distância do custo médio de cada método ao menor custo encontrado na instância.
+
+\subsection{Primeira versão}
+\input{tables/versao_1.tex}
+
+\FloatBarrier
+\subsection{Segunda versão}
+\input{tables/versao_2.tex}
+\input{figures/versao_2.tex}
+
+\FloatBarrier
+\subsection{Terceira versão}
+\input{tables/versao_3.tex}
+\input{figures/versao_3.tex}
+
+\FloatBarrier
 
 \end{document}

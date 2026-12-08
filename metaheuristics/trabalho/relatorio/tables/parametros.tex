@@ -1,0 +1,22 @@
+\begin{table}[!htbp]
+\centering
+\caption{Parâmetros dos métodos na terceira versão.}
+\label{tab:parametros}
+\small
+\begin{tabularx}{\textwidth}{@{}Xccccc@{}}
+\toprule
+Parâmetro & Gulosa & GRASP & GRASP + SA &
+\begin{tabular}[b]{@{}c@{}}GRASP + SA\\com grafos\end{tabular} & GA \\
+\midrule
+Ruído nos custos de transporte & 1 a 1,5 & -- & -- & -- & -- \\
+Largura da lista restrita ($\alpha$) & -- & 0,05 & 0,05 & 0,05 & -- \\
+Passos da busca local por reinício & -- & 120 & 120 & 80 & -- \\
+Tentativas para gerar um vizinho viável & -- & 30 & 30 & -- & -- \\
+Temperatura inicial & -- & -- & $\tau = 0{,}05$ & $T_0 = 100$ & -- \\
+Fator de resfriamento ($\beta$) & -- & -- & 0,97 & 0,97 & -- \\
+Tamanho da população ($N$) & -- & -- & -- & -- & 60 \\
+Taxa de mutação ($p_m$) & -- & -- & -- & -- & 0,30 \\
+Chance de imigrante por vaga & -- & -- & -- & -- & 0,10 \\
+\bottomrule
+\end{tabularx}
+\end{table}
