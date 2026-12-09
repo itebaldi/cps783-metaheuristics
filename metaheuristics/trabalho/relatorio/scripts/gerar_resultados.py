@@ -5,15 +5,18 @@ Uso, a partir de relatorio/:  python3 scripts/gerar_resultados.py
 Fontes (em ../servidor/Test_Instance_MultiF/):
   plots_V3_scipy/comparativo_V3_scipy.csv         custos da V3 e campos do solver
   resultados_scipy/registro_execucao_scipy.md     tempos do solver
+  resultados_multif_cpu_v3/resumo_multif.csv      resumo da V3 (opcional)
 
 Escreve:
   tables/referencia_scipy.tex
+  tables/resumo_v3.tex      só se o resumo da V3 existir
   figures/resultados_limite_inferior.pdf e .tex
   figures/grafos_vs_ga.pdf e .tex
 
 Também imprime os números citados no texto, para conferência.
 """
 
+import csv
 import re
 from collections import defaultdict
 
@@ -21,11 +24,17 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter, MaxNLocator
 
 from gerar_versoes import (
-    ESTILOS, METODOS_6, RAIZ, SERVIDOR, grafico_linhas, ler_comparativo, numero_br,
-    ordem_instancia,
+    ESTILOS, METODOS_6, NOMES_COMPARATIVO, RAIZ, ROTULOS_TABELA, SERVIDOR, grafico_linhas,
+    ler_comparativo, nome_instancia, numero_br, ordem_instancia,
 )
 
 REGISTRO_SCIPY = SERVIDOR / "resultados_scipy" / "registro_execucao_scipy.md"
+RESUMO_V3 = SERVIDOR / "resultados_multif_cpu_v3" / "resumo_multif.csv"
+# A tabela resumo é dividida em duas para caber na página.
+PARTES_RESUMO = [
+    ("\\textit{toy} a I\\_250", "tab:resumo-v3", lambda n: ordem_instancia(n) <= 250),
+    ("I\\_300 a I\\_1000", "tab:resumo-v3-cont", lambda n: ordem_instancia(n) > 250),
+]
 
 
 def tempos_solver() -> dict[str, float]:
@@ -138,6 +147,63 @@ def grafico_grafos_vs_ga(instancias: list[str], por_instancia: dict) -> list[flo
     return diferenca
 
 
+def tabela_resumo_v3() -> None:
+    """Tabela resumo da V3 no formato pedido: Inst | MH | BIni | Best | Gap | Max | Avg | Std | AvgT."""
+    if not RESUMO_V3.exists():
+        print(f"AVISO: {RESUMO_V3.relative_to(SERVIDOR.parent.parent)} não existe; "
+              "tables/resumo_v3.tex não foi gerada.")
+        return
+    resumo: dict[str, dict[str, dict]] = defaultdict(dict)
+    with RESUMO_V3.open(encoding="utf-8") as arquivo:
+        for linha in csv.DictReader(arquivo):
+            metodo = NOMES_COMPARATIVO.get(linha["MH"], linha["MH"])
+            resumo[nome_instancia(linha["Inst"])][metodo] = linha
+    for instancia, por_metodo in resumo.items():
+        assert set(por_metodo) == set(METODOS_6), (instancia, sorted(por_metodo))
+
+    blocos = []
+    for titulo, rotulo, filtro in PARTES_RESUMO:
+        corpo = []
+        instancias = sorted((i for i in resumo if filtro(i)), key=ordem_instancia)
+        for posicao, instancia in enumerate(instancias):
+            if posicao:
+                corpo.append("\\midrule")
+            menor_media = min(float(l["AvgV"]) for l in resumo[instancia].values())
+            for k, metodo in enumerate(METODOS_6):
+                l = resumo[instancia][metodo]
+                media = numero_br(float(l["AvgV"]), 1)
+                if float(l["AvgV"]) == menor_media:
+                    media = f"\\textbf{{{media}}}"
+                nome = instancia.replace("_", "\\_") if k == 0 else ""
+                if nome == "toy":
+                    nome = "\\textit{toy}"
+                corpo.append(
+                    f"{nome} & {ROTULOS_TABELA[metodo]} & "
+                    f"{numero_br(float(l['BIni']))} & {numero_br(float(l['Best']))} & "
+                    f"{numero_br(float(l['Gap']), 2)} & {numero_br(float(l['Max']))} & "
+                    f"{media} & {numero_br(float(l['StdV']), 1)} & "
+                    f"{numero_br(float(l['AvgT']), 1)} \\\\"
+                )
+        blocos += [
+            "\\begin{table}[!htbp]",
+            "\\centering",
+            f"\\caption{{Resumo da Versão 3, {titulo}.}}",
+            f"\\label{{{rotulo}}}",
+            "\\scriptsize",
+            "\\begin{tabular}{llrrrrrrr}",
+            "\\toprule",
+            "Instância & Método & BIni & Best & Gap (\\%) & Max & Avg & Std & AvgT (s) \\\\",
+            "\\midrule",
+            *corpo,
+            "\\bottomrule",
+            "\\end{tabular}",
+            "\\end{table}",
+            "",
+        ]
+    (RAIZ / "tables" / "resumo_v3.tex").write_text("\n".join(blocos), encoding="utf-8")
+    print("tables/resumo_v3.tex")
+
+
 def main() -> None:
     linhas = ler_comparativo()
     por_instancia: dict[str, dict] = defaultdict(lambda: {"metodos": {}})
@@ -202,6 +268,7 @@ def main() -> None:
     )
 
     diferenca = grafico_grafos_vs_ga(instancias, por_instancia)
+    tabela_resumo_v3()
 
     # Números citados no texto
     print("\n== GA em relação ao GRASP com grafos (média, %)")

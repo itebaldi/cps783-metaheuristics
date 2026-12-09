@@ -466,9 +466,9 @@ A Figura~\ref{fig:grafos-vs-ga} detalha a comparação entre o GA e o GRASP com 
 
 \input{figures/grafos_vs_ga.tex}
 
-A principal fonte de ganho da abordagem híbrida é a separação entre ligações e quantidades: partindo da mesma construção, o GRASP com grafos tem médias de 4,8\% (I\_50) a 19,5\% (I\_1000) menores que as do GRASP matricial. O SA, por outro lado, não trouxe ganho em reinícios curtos, de 120 e 80 passos: com grafos, as médias com e sem SA diferem em no máximo 0,8\%, e, no GRASP matricial, o SA piora a média nas 13 instâncias.
+A principal fonte de ganho da abordagem híbrida é a separação entre ligações e quantidades: partindo da mesma construção, o GRASP com grafos tem médias de 4,6\% (I\_50) a 16,3\% (I\_1000) menores que as do GRASP matricial. O SA, por outro lado, não trouxe ganho em reinícios curtos, de 120 e 80 passos: com grafos, as médias com e sem SA diferem em no máximo 0,8\%, e, no GRASP matricial, o SA piora a média nas 13 instâncias.
 
-Os resultados variam pouco entre sementes: a diferença entre o custo médio e o melhor custo das 10 sementes fica abaixo de 2,3\% em todos os métodos e instâncias, bem menor que as diferenças entre os métodos. O HiGHS, com 20 vezes o tempo das metaheurísticas, comprovou o ótimo apenas até a I\_100 e, nas demais instâncias, terminou com soluções de 15,8\% a 42,3\% mais caras que as melhores da Versão 3.
+Os resultados variam pouco entre sementes: a diferença entre o custo médio e o melhor custo das 10 sementes fica abaixo de 2,3\% em todos os métodos e instâncias, bem menor que as diferenças entre os métodos. O HiGHS, com 20 vezes o tempo das metaheurísticas, comprovou o ótimo apenas até a I\_100 e, nas demais instâncias, terminou com soluções viáveis que custam de 18,7\% a 73,3\% mais que as melhores da Versão 3.
 % TODO: acrescentar StdV, AvgAval e as gerações por fase do GA quando chegarem os CSVs da Versão 3.
 
 \section{Conclusão}

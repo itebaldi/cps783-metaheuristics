@@ -1,0 +1,360 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage{sbpo-template}
+% O modelo do SBPO usa latin1; aqui o arquivo é UTF-8, então os acentos podem
+% ser digitados direto.
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazilian]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+% Flutuantes: com muitas figuras grandes, os limites padrão do LaTeX empurram
+% quase todas para o fim. Estes valores deixam uma figura ocupar até 90% da
+% página e formar páginas só de figuras; o placeins impede que uma figura
+% passe para a seção seguinte.
+\usepackage[section]{placeins}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.7}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{url}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{array}
+% Pseudocódigos: com portuguese e onelanguage, \For, \While e \If saem como
+% "para", "enquanto" e "se", e a legenda sai como "Algoritmo".
+\usepackage[portuguese,onelanguage,ruled,vlined,linesnumbered]{algorithm2e}
+\DontPrintSemicolon
+% Na versão resumida, os pseudocódigos usam fonte menor para ocupar menos espaço.
+\SetAlFnt{\small}
+\SetFuncSty{textsc}
+\SetArgSty{textnormal}
+\SetFuncArgSty{textnormal}
+\SetCommentSty{textit}
+\SetKwComment{tcp}{$\triangleright$\ }{}
+% Procedimentos citados nos pseudocódigos de algorithms/
+\SetKwFunction{Construir}{Construir}
+\SetKwFunction{Vizinho}{Vizinho}
+\SetKwFunction{FecharOuTrocar}{FecharOuTrocar}
+\SetKwFunction{Decodificar}{Decodificar}
+\SetKwFunction{Torneio}{Torneio}
+\SetKwFunction{Cruzar}{Cruzar}
+\SetKwFunction{Mutar}{Mutar}
+\SetKwFunction{FluxoMinimo}{FluxoMínimo}
+% "com chance de p faça ... senão ...", usado no GA
+\SetKwIF{ComChance}{SenaoSeChance}{SenaoChance}{com chance de}{faça}{senão se}{senão}{fim}
+
+\usepackage[square]{natbib}
+\usepackage{indentfirst}
+
+% hyperref tem de vir por último, depois de todos os outros pacotes.
+\usepackage{hyperref}
+% DEBUG: colore citações, remissões internas e URLs. Comente a linha abaixo
+% e descomente a seguinte para gerar a versão de submissão, em preto.
+\hypersetup{colorlinks=true, citecolor=OliveGreen, linkcolor=BrickRed, urlcolor=MidnightBlue}
+%\hypersetup{hidelinks}
+
+% Versão resumida do artigo, nas regras da disciplina (idealmente até 15
+% páginas, com o anexo à parte). A versão completa é artigo_mh.tex; as duas
+% usam os mesmos arquivos de tables/, figures/, diagrams/ e algorithms/.
+
+\title{Uma análise comparativa de metaheurísticas para o problema de localização de facilidades capacitadas com conflitos entre clientes}
+
+\begin{document}
+
+\maketitle
+
+\author{
+\name{Luciana Olivia Dias}
+\institute{Engenharia de Sistemas e Computação, PESC/Coppe}
+\iaddress{Universidade Federal do Rio de Janeiro, Rio de Janeiro, Brasil}
+\email{luciana@cbpf.br}
+}
+
+\author{
+\name{Isadora de Moura Tebaldi}
+\institute{Engenharia de Sistemas e Computação, PESC/Coppe}
+\iaddress{Universidade Federal do Rio de Janeiro, Rio de Janeiro, Brasil}
+\email{itebaldi@cos.ufrj.br}
+}
+
+\vspace{8mm}
+\begin{resumo}
+O Problema de Localização de Facilidades Capacitadas com múltiplas fontes e incompatibilidades entre clientes (MS-CFLP-CI) envolve decidir quais facilidades abrir e como distribuir as demandas sob restrições de capacidade e compatibilidade. Este trabalho avalia seis métodos, entre eles uma abordagem híbrida que combina GRASP, grafos de conflitos e fluxo de custo mínimo e separa a escolha das ligações de atendimento do cálculo das quantidades transportadas. Os experimentos usaram 13 instâncias e tiveram como referência os limites inferiores do resolvedor HiGHS. O Algoritmo Genético foi o melhor nas instâncias de até 300 facilidades, e as abordagens com grafos, nas maiores. Os grafos e o fluxo de custo mínimo reduziram o custo médio do GRASP em 4,6\% a 16,3\%, e o Simulated Annealing não trouxe ganho. Os resultados indicam que a representação das soluções pesa mais que o critério de aceitação e que o melhor método depende da dimensão da instância.
+\end{resumo}
+
+\bigskip
+\begin{palchaves}
+Localização de facilidades. Metaheurísticas. GRASP. Algoritmo genético. Fluxo de custo mínimo.
+\end{palchaves}
+
+\vspace{8mm}
+
+\begin{abstract}
+The Multi-Source Capacitated Facility Location Problem with Customer Incompatibilities (MS-CFLP-CI) involves deciding which facilities to open and how to split customer demands under capacity and compatibility constraints. This work evaluates six heuristic and metaheuristic methods for the problem, including a hybrid approach that combines GRASP, conflict graphs and minimum-cost flow and separates the choice of service links from the computation of shipped quantities. The experiments used 13 instances, with the lower bounds of the HiGHS solver as reference. The Genetic Algorithm performed best on instances with up to 300 facilities, and the graph-based approaches on the larger ones. Conflict graphs and minimum-cost flow reduced the average cost of GRASP by 4.6\% to 16.3\%, and Simulated Annealing brought no gain. The results indicate that the solution representation matters more than the acceptance criterion and that the best method depends on the instance size.
+\end{abstract}
+
+\bigskip
+\begin{keywords}
+Facility location. Metaheuristics. GRASP. Genetic algorithm. Minimum-cost flow.
+\end{keywords}
+
+\section{Introdução}
+\label{sec:introducao}
+
+O Problema de Localização de Facilidades Capacitadas (\textit{Capacitated Facility Location Problem}, CFLP) é um problema clássico de otimização combinatória que consiste em decidir quais facilidades abrir e como distribuir o atendimento aos clientes, minimizando os custos fixos de abertura e os custos de transporte. A demanda de cada cliente deve ser atendida por completo, e as capacidades das facilidades devem ser respeitadas. O problema aparece em logística, no planejamento de redes de distribuição e na localização de centros de abastecimento.
+
+Neste trabalho, considera-se a variante \textit{multi-source}, com múltiplas fontes de atendimento, em que a demanda de um cliente pode ser dividida entre várias facilidades, e com restrições de incompatibilidade, que impedem certos pares de clientes de serem atendidos pela mesma facilidade, como no armazenamento de produtos quimicamente incompatíveis. Essa variante é chamada de MS-CFLP-CI (\textit{Multi-Source Capacitated Facility Location Problem with Customer Incompatibilities}) por \citet{maia2023metaheuristic} e \citet{ceschia2024multineighborhood}. O CFLP já é NP-difícil, e as incompatibilidades tornam ainda mais custosa a obtenção de soluções ótimas por métodos exatos em instâncias grandes. Por isso, metaheurísticas são usadas para obter boas soluções em tempo limitado.
+
+O objetivo deste trabalho é desenvolver e comparar seis métodos para o MS-CFLP-CI, que são a heurística gulosa com reinícios, o GRASP, o GRASP com Simulated Annealing (SA), o Algoritmo Genético (GA) e uma abordagem híbrida de GRASP com grafos, avaliada com e sem SA. Na abordagem híbrida, a busca escolhe quais clientes cada facilidade pode atender, usando o grafo de conflitos para respeitar as incompatibilidades, e um algoritmo de fluxo de custo mínimo calcula as quantidades transportadas. Os métodos são comparados pela qualidade das soluções e pela variação entre execuções, em instâncias de diferentes dimensões, e os limites obtidos por um resolvedor de programação inteira mista servem de referência.
+
+\section{Revisão Bibliográfica}
+\label{sec:revisao}
+\citet{maia2023metaheuristic} estudam o CFLP com incompatibilidades entre clientes e demanda divisível entre facilidades, a mesma variante tratada neste trabalho, e propõem técnicas metaheurísticas para resolvê-lo, entre elas um GRASP e um algoritmo evolutivo com codificação por permutação. \citet{ceschia2024multineighborhood} aplicam à mesma variante um Simulated Annealing com múltiplas vizinhanças e comparam seus resultados com os do GRASP de \citet{maia2023metaheuristic}.
+
+Os métodos deste trabalho partem das formulações clássicas dessas metaheurísticas. O GRASP alterna construções gulosas aleatorizadas e buscas locais \citep{feo1995grasp}. O Simulated Annealing aceita pioras com probabilidade que diminui ao longo do resfriamento \citep{kirkpatrick1983simulated}. Os algoritmos genéticos evoluem uma população por seleção, recombinação e mutação \citep{holland1992genetic}.
+
+A abordagem híbrida combina a busca sobre as ligações de atendimento com um método exato para as quantidades transportadas. Fixadas as ligações permitidas, a distribuição das quantidades é um problema de fluxo de custo mínimo, resolvido pelo simplex de redes \citep{kiraly2012minimumcost}. Para medir a distância das soluções ao ótimo, o problema completo também foi resolvido como programa inteiro misto pelo HiGHS \citep{huangfu2018parallelizing}, por meio do SciPy \citep{virtanen2020scipy}.
+
+\section{Definição do Problema}
+\label{sec:definicao_problema}
+
+Sejam $I$ o conjunto de clientes, $J$ o conjunto de facilidades candidatas à abertura e $P$ o conjunto de pares de clientes incompatíveis. Cada cliente $i \in I$ tem uma demanda $d_i$, e cada facilidade $j \in J$ tem uma capacidade $C_j$ e um custo fixo de abertura $f_j$. O transporte de uma unidade entre a facilidade $j$ e o cliente $i$ custa $c_{ij}$. As decisões são a quantidade inteira $x_{ij} \geq 0$ enviada da facilidade $j$ ao cliente $i$ e a abertura $y_j \in \{0,1\}$ de cada facilidade.
+
+Uma solução é viável quando a demanda de cada cliente é atendida por completo, possivelmente por várias facilidades, quando nenhuma facilidade envia mais que a sua capacidade e quando só as facilidades abertas fazem envios. Dois clientes de um mesmo par incompatível também não podem ser atendidos pela mesma facilidade. As incompatibilidades formam o grafo de conflitos $G_c = (I, P)$, e os clientes atendidos por uma facilidade devem formar um conjunto independente em $G_c$. O objetivo é minimizar o custo total de abertura e transporte, dado por
+\begin{equation}
+    Z =
+    \sum_{j \in J} f_j y_j +
+    \sum_{i \in I} \sum_{j \in J} c_{ij} x_{ij}.
+    \label{eq:funcao_objetivo}
+\end{equation}
+
+\section{Heurística Construtiva}
+\label{sec:construtiva}
+
+Foram implementados seis métodos. A heurística gulosa com reinícios é apresentada nesta seção, os quatro métodos ponto a ponto baseados em GRASP, na Seção~\ref{sec:ponto_a_ponto}, e o GA, na Seção~\ref{sec:populacional}. Todos minimizam a Equação~\eqref{eq:funcao_objetivo} e compartilham o procedimento de construção do Algoritmo~\ref{alg:construcao}, que percorre os clientes numa ordem predefinida e envia a demanda de cada um a facilidades com capacidade livre que não atendem nenhum cliente em conflito com ele. Os métodos diferem pela ordem dos clientes e pela regra de escolha das facilidades. Como os movimentos de busca local e o fluxo de custo mínimo também respeitam essas condições, todas as soluções registradas são viáveis.
+
+\input{algorithms/construcao.tex}
+
+A heurística gulosa com reinícios (Algoritmo~\ref{alg:gulosa}) foi elaborada pelo grupo a partir do critério guloso de menor custo de transporte. Na primeira tentativa, os clientes são ordenados pelo número de incompatibilidades, com desempate pela maior demanda, e cada envio vai para a candidata de menor custo de transporte. Nas tentativas seguintes, a ordem dos clientes passa a ser aleatória ou, a cada três tentativas, por maior demanda com desempate aleatório, e soma-se a cada custo de transporte um ruído sorteado uniformemente entre 0 e 30. No primeiro terço do tempo, só ficam disponíveis as facilidades de menor razão $f_j/C_j$, até que a capacidade acumulada cubra a demanda total, e depois todas ficam disponíveis. As tentativas se repetem até o limite de tempo, e a solução viável de menor custo é guardada.
+
+A Figura~\ref{fig:construcao-gulosa-grasp} usa um exemplo com três facilidades, quatro clientes e um único conflito, entre C1 e C3, cujos dados estão no topo da figura. A solução ótima desse exemplo custa 241, dos quais 158 são custos fixos e 83 são de transporte. Para C3, como o ruído pode chegar a 30, valor muito maior que a diferença entre os custos de transporte (no máximo 6), qualquer facilidade pode vencer, e F1 vence em 43,7\% das tentativas, F2 em 38,2\% e F3 em 18,1\%. A mesma figura mostra a construção do GRASP, descrita na Seção~\ref{subsec:grasp_sa}.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{diagrams/construcao_gulosa_grasp.excalidraw.png}
+\caption{Escolha da facilidade na construção da gulosa e do GRASP, num exemplo com três facilidades e quatro clientes.}
+\label{fig:construcao-gulosa-grasp}
+\end{figure}
+
+\input{algorithms/gulosa.tex}
+
+\section{Metaheurísticas Ponto a Ponto}
+\label{sec:ponto_a_ponto}
+
+\subsection{GRASP e GRASP com Simulated Annealing}
+\label{subsec:grasp_sa}
+
+\input{algorithms/grasp_sa.tex}
+
+O GRASP \citep{feo1995grasp} alterna construções gulosas aleatorizadas e buscas locais. Na construção, a facilidade de cada envio é sorteada numa lista restrita de candidatos (\textit{Restricted Candidate List}, RCL). A nota de cada facilidade é o custo de transporte $c_{ij}$ mais $f_j/C_j$, parcela que só conta enquanto a facilidade não foi usada, e entram na lista as facilidades cuja nota não ultrapassa $\textit{mín} + \alpha\,(\textit{máx} - \textit{mín})$. No exemplo da Figura~\ref{fig:construcao-gulosa-grasp}, com $\alpha = 0{,}05$, apenas F2 entra na lista de C3. Depois que C1 é alocado em F1, apenas F1 entra na lista de C2, embora o transporte por F2 seja mais barato, porque aproveitar uma facilidade já aberta evita um novo custo fixo.
+
+A busca local usa três movimentos que preservam a viabilidade. Na transferência, parte do envio de um cliente passa para outra facilidade com capacidade livre, e, na troca, dois clientes trocam a mesma quantidade entre duas facilidades. Antes desses dois, com probabilidade 0,25, tenta-se o fechamento ou troca de facilidade. Entre até quatro facilidades abertas sorteadas, escolhe-se a de maior custo fixo por unidade enviada. Ela é fechada, se as demais facilidades abertas cobrirem a demanda total, ou trocada pela melhor de até oito facilidades fechadas sorteadas, e seus envios são realocados por um reparo guloso. Esse movimento fecha uma facilidade num único passo. Com a transferência e a troca, seria preciso esvaziá-la aos poucos, e o custo fixo só cairia no último envio.
+
+O GRASP aceita apenas movimentos que reduzem o custo. No GRASP + SA, segundo o critério do Simulated Annealing \citep{kirkpatrick1983simulated}, uma piora $\Delta$ no custo é aceita com probabilidade $e^{-\Delta/T}$, em que $T$ é a temperatura corrente, multiplicada por $\beta$ a cada passo. O Algoritmo~\ref{alg:grasp-sa} apresenta os dois métodos.
+
+\subsection{GRASP com Grafos, com e sem Simulated Annealing}
+\label{subsec:grasp_sa_grafos}
+
+A abordagem híbrida separa as decisões sobre as ligações de atendimento das decisões sobre as quantidades transportadas. A metaheurística explora configurações $A$, formadas pelos conjuntos $A_j$ dos clientes que cada facilidade $j$ pode atender. Cada $A_j$ deve ser um conjunto independente no grafo de conflitos $G_c$, e assim as incompatibilidades ficam garantidas pela própria configuração.
+
+Fixada a configuração, as quantidades são decididas por um fluxo de custo mínimo numa rede formada por uma origem, pelas facilidades e pelos clientes. Os arcos da origem às facilidades têm as capacidades $C_j$, e os arcos das facilidades aos clientes são as ligações permitidas, com os custos $c_{ij}$. A rede é resolvida pelo simplex de redes \citep{kiraly2012minimumcost}, por meio do procedimento \texttt{network\_simplex} da biblioteca NetworkX, e as configurações que não atendem toda a demanda são descartadas. O custo da configuração soma o transporte do fluxo e os custos fixos das facilidades com alguma ligação. Ele é ótimo para a configuração, mas não necessariamente para o problema. Na Figura~\ref{fig:rede-fluxo}, a configuração do exemplo permite 9 ligações, das quais só 5 recebem fluxo, e o custo obtido, 241, coincide com o ótimo.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{diagrams/rede_fluxo.excalidraw.png}
+\caption{Avaliação de uma configuração pelo fluxo de custo mínimo, no exemplo da Figura~\ref{fig:construcao-gulosa-grasp}.}
+\label{fig:rede-fluxo}
+\end{figure}
+
+A configuração inicial parte das ligações de uma solução construída pelo GRASP, ampliadas por novas ligações compatíveis, sorteadas numa lista restrita pelo custo de transporte, com o mesmo $\alpha$. A cada passo, a busca local sorteia uma facilidade e um de três movimentos sobre $A_j$, que são a inclusão de um cliente, com a remoção dos clientes em conflito com ele, a remoção de um cliente e o fechamento da facilidade. O fechamento ou troca da Seção~\ref{subsec:grasp_sa} também é tentado, com probabilidade 0,25, e a configuração é adaptada aos novos envios. Após cada movimento, o fluxo de custo mínimo é recalculado. O GRASP com grafos aceita somente configurações de menor custo, e o GRASP + SA com grafos também aceita pioras, com o mesmo critério do GRASP + SA. O procedimento está no Algoritmo~\ref{alg:grasp-sa-grafos}.
+
+\input{algorithms/grasp_sa_grafos.tex}
+
+\section{Metaheurística Populacional}
+\label{sec:populacional}
+
+No Algoritmo Genético \citep{holland1992genetic}, cada cromossomo tem duas partes, a ordem de atendimento dos clientes e, para cada cliente, uma facilidade favorita, que pode não existir. Para o mesmo problema, \citet{maia2023metaheuristic} usam uma codificação por permutação. As quantidades não fazem parte do cromossomo e são decididas na decodificação, que aplica a construção do Algoritmo~\ref{alg:construcao} na ordem do cromossomo, com a nota do GRASP. Vence a candidata de menor nota, a não ser que a nota da favorita menos um bônus de 4 fique abaixo dela. Na Figura~\ref{fig:ga-cromossomo}, C3 não pode usar F1, que já atende C1, e a favorita F2 vence F3, já usada, porque o bônus de 4 deixa a nota de F2 abaixo da nota de F3. A solução custa 241, contra 243 sem a favorita.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{diagrams/ga_cromossomo.excalidraw.png}
+\caption{Cromossomo do algoritmo genético e sua decodificação, no exemplo da Figura~\ref{fig:construcao-gulosa-grasp}.}
+\label{fig:ga-cromossomo}
+\end{figure}
+
+A população tem 32 indivíduos. O primeiro atende antes os clientes com mais conflitos e não tem favoritas. Nos demais, a ordem é aleatória ou, a cada três indivíduos, pelo número de conflitos, e cada favorita é sorteada entre as 12 primeiras alternativas do cliente. A cada geração (Figura~\ref{fig:ga-operadores}), o melhor indivíduo passa direto para a geração seguinte, e cada vaga restante recebe um imigrante, gerado como a população inicial, ou um filho. O filho é obtido por torneio, por um cruzamento que copia a ordem do primeiro pai até um ponto de corte e herda por sorteio a favorita de cada cliente, e por uma mutação que troca dois clientes de posição e sorteia de novo algumas favoritas.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{diagrams/ga_operadores.excalidraw.png}
+\caption{Operadores do algoritmo genético e formação de uma nova geração.}
+\label{fig:ga-operadores}
+\end{figure}
+
+Os parâmetros mudam em três fases, conforme a fração consumida do tempo. Na exploração, até 35\% do tempo, o torneio é pequeno e há mais imigrantes e mutações. Na transição, até 75\%, a diversidade diminui aos poucos, e, na intensificação, a seleção é mais forte e a mutação se concentra nas primeiras alternativas de poucos clientes. Os valores estão na Tabela~\ref{tab:parametros}. Fora da última fase, após 25 gerações sem melhora, a taxa de imigrantes sobe 8 pontos percentuais, até 30\%. O procedimento completo está no Algoritmo~\ref{alg:ga}.
+
+\input{algorithms/ga.tex}
+
+\section{Resultados Computacionais}
+\label{sec:resultados}
+
+\subsection{Instâncias e Protocolo}
+\label{subsec:protocolo}
+
+Foram usadas 13 instâncias, com 50 a 1.000 facilidades, 115 a 2.305 clientes e 383 a 142.457 pares incompatíveis (Tabela~\ref{tab:caracteristicas_instancias}). A densidade do grafo de conflitos fica entre 5,36\% e 5,84\%, e a razão entre capacidade e demanda totais, entre 2,00 e 2,27, de modo que as instâncias diferem sobretudo pela dimensão. Uma instância pequena, a \textit{toy}, com 4 facilidades e 10 clientes, serviu para verificar a viabilidade das soluções, e nela todos os métodos encontram o ótimo, de custo 7.932.
+
+\begin{table}[!htb]
+    \centering
+    \caption{Características das instâncias experimentais.}
+    \label{tab:caracteristicas_instancias}
+    \small
+    \begin{tabular}{lrrrrr}
+        \toprule
+        \textbf{Instância} &
+        $\boldsymbol{|J|}$ &
+        $\boldsymbol{|I|}$ &
+        $\boldsymbol{|P|}$ &
+        \textbf{Densidade (\%)} &
+        \textbf{Cap./Dem.} \\
+        \midrule
+        I\_50   & 50    & 115   & 383     & 5,84 & 2,22 \\
+        I\_100  & 100   & 253   & 1.718   & 5,39 & 2,07 \\
+        I\_150  & 150   & 345   & 3.447   & 5,81 & 2,27 \\
+        I\_200  & 200   & 479   & 6.292   & 5,50 & 2,24 \\
+        I\_250  & 250   & 601   & 9.750   & 5,41 & 2,12 \\
+        I\_300  & 300   & 705   & 13.701  & 5,52 & 2,21 \\
+        I\_400  & 400   & 1.012 & 27.635  & 5,40 & 2,00 \\
+        I\_500  & 500   & 1.277 & 43.632  & 5,36 & 2,04 \\
+        I\_600  & 600   & 1.483 & 59.477  & 5,41 & 2,08 \\
+        I\_700  & 700   & 1.733 & 83.291  & 5,55 & 2,11 \\
+        I\_800  & 800   & 2.020 & 109.668 & 5,38 & 2,04 \\
+        I\_900  & 900   & 2.159 & 126.847 & 5,45 & 2,21 \\
+        I\_1000 & 1.000 & 2.305 & 142.457 & 5,36 & 2,24 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Os métodos foram implementados em Python e executados num servidor Linux com dois processadores Intel Xeon Gold 6430, de 2,1~GHz (até 3,4~GHz no modo turbo), com 64 núcleos físicos no total e 2,0~TiB de RAM. Na Versão 3, a versão final do código, cada um dos seis métodos foi executado com 10 sementes em cada uma das 14 instâncias, num total de 840 rodadas, distribuídas entre 10 processos paralelos. Cada rodada foi encerrada após $|J|$ segundos, de 4~s na \textit{toy} a 1.000~s na I\_1000, e a soma dos tempos das rodadas foi de cerca de 99~h.
+
+A Tabela~\ref{tab:parametros} reúne os parâmetros da Versão 3. Todos os métodos usam as mesmas 10 sementes e param pelo tempo, sem limite de avaliações, reinícios ou gerações. A largura $\alpha = 0{,}05$ da lista restrita e a temperatura inicial do GRASP + SA, de $\tau = 5\%$ do custo da construção de cada reinício, resultaram de um diagnóstico das primeiras versões, descrito no Anexo~\ref{sec:resultados_versoes}. O GRASP + SA com grafos manteve a temperatura fixa $T_0 = 100$, porque, na I\_50, temperaturas proporcionais ao custo pioraram os seus resultados.
+% TODO: justificar os 120 e 80 passos da busca local, a chance de 0,25 e as
+% amostras de 4 e 8 facilidades do fechamento ou troca, e os parâmetros do GA
+% (população 32, bônus 4 e valores das fases).
+
+\input{tables/parametros.tex}
+
+\subsection{Referência Exata com o HiGHS}
+\label{subsec:referencia_highs}
+
+O problema da Seção~\ref{sec:definicao_problema} foi formulado como programa inteiro misto e resolvido pelo HiGHS \citep{huangfu2018parallelizing}, com a função \texttt{milp} do SciPy \citep{virtanen2020scipy}. O modelo tem também variáveis binárias que indicam quais facilidades atendem cada cliente, e um envio só é permitido quando a variável correspondente vale 1. As quantidades $x_{ij}$ foram tratadas como contínuas, o que preserva a validade dos limites inferiores. Como há até 142.457 pares incompatíveis, as restrições que impedem dois clientes incompatíveis na mesma facilidade são acrescentadas sob demanda, só para os pares que a solução corrente coloca numa mesma facilidade. Enquanto faltam restrições, o modelo é uma relaxação, e o seu limite dual é um limite inferior. Quando a solução não viola conflitos, as quantidades são recalculadas por programação linear sobre as ligações usadas, cuja matriz é totalmente unimodular, o que garante valores inteiros. O processo termina quando a melhor solução viável e o limite inferior diferem em menos de uma unidade, o que comprova a otimalidade, pois os custos são inteiros, ou quando se esgota o tempo limite, de $20 \times |J|$ segundos da I\_100 em diante e de 1.000~s na \textit{toy} e na I\_50.
+
+O ótimo foi comprovado na \textit{toy}, na I\_50 e na I\_100 (Tabela~\ref{tab:referencia-scipy}). Nas outras 11 instâncias, restam um limite inferior e a melhor solução viável do processo, e a melhor solução da Versão 3 custa de 15,8\% a 42,3\% menos que essa solução viável. A coluna Distância é a diferença entre o melhor custo da Versão 3 e o limite inferior, em porcentagem do limite, e é, portanto, um limite superior para a distância da melhor solução ao ótimo.
+
+\input{tables/referencia_scipy.tex}
+
+\subsection{Análise dos Resultados}
+\label{subsec:analise}
+
+As Tabelas~\ref{tab:resumo-v3} e~\ref{tab:resumo-v3-cont} resumem as 10 rodadas de cada par instância-método. Best, Max e Avg são o menor, o maior e o custo final médio, e Std é o desvio-padrão amostral. Toda solução construída é registrada como inicial, seja uma tentativa da gulosa, a construção de um reinício dos métodos baseados em GRASP ou um indivíduo da população inicial do GA. BIni é a de menor custo nas 10 rodadas, e o Gap, diferença entre BIni e Best em porcentagem de Best, mede quanto a busca melhora a melhor construção. Na gulosa, toda solução é uma construção, e o Gap é nulo. AvgT é o tempo médio das rodadas. A distância ao limite inferior do HiGHS é a diferença entre o custo médio e esse limite, em porcentagem do limite. Nas instâncias com ótimo comprovado, o limite é o próprio ótimo, e, nas demais, a distância é um limite superior para a distância ao ótimo.
+
+% Tabela gerada por scripts/gerar_resultados.py a partir de
+% resultados_multif_cpu_v3/resumo_multif.csv.
+\input{tables/resumo_v3.tex}
+
+As 840 rodadas terminaram com solução viável, e nenhum custo ficou abaixo do limite inferior do HiGHS. Nas três instâncias com ótimo comprovado, o melhor custo encontrado ficou 0\%, 1,6\% e 2,4\% acima do ótimo, na \textit{toy}, na I\_50 e na I\_100.
+
+A Figura~\ref{fig:resultados-limite-inferior} mostra a distância do custo médio de cada método ao limite inferior. O GA tem a menor média da I\_50 à I\_300, de 2,5\% a 9,3\% acima do limite, mas é o método mais sensível ao tamanho e chega a 23,3\% na I\_1000. Da I\_400 em diante, a menor média é de um dos métodos com grafos, de 11,6\% a 14,6\% acima do limite. Os métodos matriciais ficam mais longe do limite, com o GRASP de 9,8\% a 36,7\% acima dele, o GRASP + SA de 15,1\% a 40,7\% e a gulosa de 33,6\% a 60,5\%. A distância cresce com a instância em todos os métodos de busca, e parte desse crescimento pode vir do próprio limite inferior, que fica mais fraco a partir da I\_150, quando o HiGHS para pelo tempo.
+
+\input{figures/resultados_limite_inferior.tex}
+
+A Figura~\ref{fig:grafos-vs-ga} compara o GA e o GRASP com grafos. Até a I\_300, as médias do GA são de 2,2\% a 3,6\% menores. A partir da I\_400, são de 1,9\% a 8,0\% maiores, e a diferença cresce com a instância. Nas instâncias sem ótimo comprovado, as médias dos dois métodos ficam entre o limite inferior e a solução viável do HiGHS.
+
+\input{figures/grafos_vs_ga.tex}
+
+O maior ganho da abordagem híbrida vem da separação entre ligações e quantidades. Partindo da mesma construção, o GRASP com grafos tem médias de 4,6\% (I\_50) a 16,3\% (I\_1000) menores que as do GRASP matricial. Já o SA não trouxe ganho em reinícios curtos, de 120 e 80 passos. Com grafos, as médias com e sem SA diferem em no máximo 0,8\%, e, no GRASP matricial, o SA piora a média nas 13 instâncias.
+
+O Gap é maior no GA (7,6\% a 19,4\%) que nos métodos com grafos (2,8\% a 8,6\%) e no GRASP (2,7\% a 6,8\%). No GRASP + SA, ele não passa de 1,6\% e é nulo na I\_400 e na I\_600, o que mostra que, com o SA, a busca quase não melhora a melhor construção. Os resultados variam pouco entre sementes, e o desvio-padrão não passa de 1,2\% do custo médio, valor bem menor que as diferenças entre os métodos.
+
+O código passou por quatro versões (Anexo~\ref{sec:resultados_versoes}). Entre as Versões 1 e 2, a correção da nota da lista restrita e da escala da temperatura levou o GRASP e o GRASP + SA de 78\% a 185\% para 8\% a 22\% acima do menor custo de cada instância, e, na Versão 3, o novo GA reduziu o seu custo médio em 16,9\% a 49,5\%.
+
+\section{Conclusões e Trabalhos Futuros}
+\label{sec:conclusao}
+
+Este trabalho comparou seis métodos para o MS-CFLP-CI, tendo como referência os limites do HiGHS. O GA obteve as menores médias até a I\_300, e os métodos com grafos, a partir da I\_400. O resultado mais importante é o ganho obtido ao separar as ligações de atendimento das quantidades transportadas. Partindo da mesma construção, o GRASP com grafos reduziu o custo médio do GRASP matricial em 4,6\% a 16,3\%, e a diferença cresce com a instância. No GA, as favoritas e as três fases reduziram o custo médio em 16,9\% a 49,5\% em relação à versão anterior.
+
+As maiores dificuldades vieram da calibração. Nas primeiras versões, a nota da lista restrita cobrava todo o custo fixo do primeiro cliente de uma facilidade, o $\alpha = 0{,}35$ deixava quase todas as facilidades na lista e a temperatura inicial $T = 100$ não acompanhava a escala dos custos. Esses problemas só foram diagnosticados entre as Versões 1 e 2. Outra dificuldade foi a referência exata, pois, mesmo com 20 vezes o tempo das metaheurísticas e com as restrições de incompatibilidade acrescentadas sob demanda, o HiGHS só comprovou o ótimo até a I\_100.
+
+Alguns resultados foram inesperados. Em 8 das 13 instâncias, a gulosa termina com o mesmo custo nas 10 sementes, o da primeira tentativa, que não depende da semente, e de centenas a milhares de reinícios aleatorizados por rodada não conseguem superá-la. Em 7 das 11 instâncias sem prova de otimalidade, a solução viável do HiGHS é essa mesma solução da gulosa, e a melhor solução da Versão 3 custa de 15,8\% a 42,3\% menos que ela. O SA também não trouxe ganho em nenhum dos dois métodos em que foi testado.
+
+Como trabalhos futuros, sugere-se aplicar path-relinking, que não foi implementado neste trabalho, entre as soluções de elite do GA e dos métodos com grafos, e combinar os dois métodos, usando o GA nas instâncias menores e os grafos nas maiores, ou levando o fluxo de custo mínimo à decodificação do GA. Também se sugere ajustar o número de passos da busca local por reinício, hoje fixo em 120 e 80, avaliar o SA com reinícios mais longos e obter limites inferiores mais fortes, que permitam medir melhor a distância ao ótimo nas instâncias grandes.
+
+\bibliographystyle{sbpo}
+\bibliography{refs}
+
+\clearpage
+\appendix
+\section{Resultados por Versão}
+\label{sec:resultados_versoes}
+Os resultados foram obtidos em quatro versões do código, numeradas de 0 a 3 e resumidas na Tabela~\ref{tab:versoes}. As tabelas trazem o custo médio e o melhor custo das 10 sementes de cada método, com a menor média de cada instância em negrito. Nos gráficos, a melhor solução conhecida (BKS) de uma instância é o menor Best entre os métodos de uma mesma versão, e não um valor da literatura, e a distância de cada método é a diferença entre o seu custo médio e a BKS, em porcentagem da BKS.
+
+\begin{table}[!htbp]
+\centering
+\caption{Versões do experimento.}
+\label{tab:versoes}
+\small
+\begin{tabularx}{\textwidth}{@{}llXlr@{}}
+\toprule
+Versão & Data & Principal mudança & Instâncias & Rodadas \\
+\midrule
+0 & 20/11/2026 & Primeira implementação dos cinco métodos, com parada após 400 avaliações viáveis & \textit{toy} & 50 \\
+1 & 05 e 06/12/2026 & Parada por tempo, com limite de $|J|$ segundos, e execução no servidor & \textit{toy}, I\_50 a I\_1000 & 700 \\
+2 & 06 e 07/12/2026 & Nova nota e $\alpha = 0{,}05$ na lista restrita, e temperatura inicial do GRASP + SA proporcional ao custo & \textit{toy}, I\_50 a I\_1000 & 700 \\
+3 & 07 e 08/12/2026 & Fechamento ou troca de facilidade, GRASP com grafos e novo GA, com favoritas e três fases & \textit{toy}, I\_50 a I\_1000 & 840 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A Versão 0 foi executada no Google Colab, apenas na instância \textit{toy}, com 10 sementes por método e parada após 400 avaliações viáveis por rodada (Tabela~\ref{tab:versao-0}). O GRASP + SA com grafos obteve custo 7.932 nas 10 sementes, o menor custo observado na \textit{toy}. A gulosa e o GA ficaram próximos, com médias de 7.952,6 e 7.953,8, e também chegaram a 7.932 em algumas sementes. O GRASP e o GRASP + SA ficaram acima, com médias de 8.243,3 e 8.315,6.
+
+A Versão 1 passou a encerrar cada rodada pelo tempo, com limite de $|J|$ segundos, e foi executada no servidor, na \textit{toy} e nas 13 instâncias (Tabela~\ref{tab:versao-1} e Figura~\ref{fig:versao-1}). A gulosa obteve a menor média em 8 das 13 instâncias, da I\_300 à I\_1000, o GRASP + SA com grafos, da I\_100 à I\_250, e o GA, na I\_50. O GRASP e o GRASP + SA ficaram de 78\% a 185\% acima do menor custo de cada instância, quase iguais entre si, e o método com grafos chegou a 20\% na I\_900. Rodadas locais anteriores, feitas entre 30/11 e 03/12 com o mesmo código nas instâncias I\_50 a I\_600, serviram de base para o diagnóstico descrito a seguir.
+
+O diagnóstico encontrou dois problemas na lista restrita e um no SA. A nota de cada facilidade somava ao custo de transporte o custo fixo dividido pela quantidade alocada, de modo que o primeiro cliente de uma facilidade fechada pagava sozinho toda a abertura. Com $\alpha = 0{,}35$, a lista aceitava quase todas as facilidades. Já a temperatura inicial $T = 100$ não acompanhava a escala dos custos, que vão de dezenas a centenas de milhares. Uma piora de 500 já tinha probabilidade de aceitação abaixo de 1\%, e o SA praticamente não aceitava pioras.
+
+A Versão 2 corrigiu esses pontos e foi executada com as mesmas instâncias, sementes e limites de tempo (Tabela~\ref{tab:versao-2} e Figura~\ref{fig:versao-2}). No GRASP, no GRASP + SA e no método com grafos, a nota passou a dividir o custo fixo pela capacidade da facilidade, repartindo a abertura entre os clientes que ela pode atender, e o $\alpha$ caiu para 0,05. A temperatura inicial do GRASP + SA passou a ser 5\% do custo da construção de cada reinício, e o método com grafos manteve $T = 100$. Nessa versão, o GRASP + SA com grafos obteve a menor média nas 13 instâncias, de 0,5\% a 1,9\% acima do menor custo. O GRASP e o GRASP + SA caíram para 8\% a 22\%, ainda quase iguais entre si. A gulosa e o GA, que não mudaram, repetiram os custos da Versão 1, com diferença de no máximo 0,6\% nas médias. A distância da gulosa subiu para 15\% a 39\% porque o menor custo de cada instância baixou, e não porque a gulosa piorou. O GA ficou de 14\% a 112\% e se afasta mais à medida que a instância cresce.
+
+A Versão 3 acrescentou aos quatro métodos baseados em GRASP o movimento de fechamento ou troca de facilidade, incluiu o GRASP com grafos, variante sem SA do método híbrido, e substituiu o GA pela versão com favoritas e três fases descrita na Seção~\ref{sec:populacional}. As instâncias, as sementes e os limites de tempo foram mantidos (Figura~\ref{fig:versao-3}), e os custos estão nas Tabelas~\ref{tab:resumo-v3} e~\ref{tab:resumo-v3-cont}. Em relação à Versão 2, o custo médio do GA caiu de 16,9\% a 49,5\% por instância, o do GRASP, de 3,0\% a 6,1\%, o do GRASP + SA com grafos, de 2,3\% a 5,4\%, e o do GRASP + SA, de 0,1\% a 1,8\%. A gulosa, que não mudou, ficou com médias até 0,6\% diferentes. Os resultados dessa versão são analisados na Seção~\ref{sec:resultados}.
+
+\subsection{Versão 0}
+\input{tables/versao_0.tex}
+
+\FloatBarrier
+\subsection{Versão 1}
+\input{tables/versao_1.tex}
+\input{figures/versao_1.tex}
+
+\FloatBarrier
+\subsection{Versão 2}
+\input{tables/versao_2.tex}
+\input{figures/versao_2.tex}
+
+\FloatBarrier
+\subsection{Versão 3}
+\input{figures/versao_3.tex}
+
+\FloatBarrier
+
+\end{document}

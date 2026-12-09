@@ -83,7 +83,7 @@ VERSOES = [
         formato="por_semente",
         metodos=METODOS_5,
         legenda_tabela=(
-            "Versão 0: melhor custo de cada rodada na instância \\textit{toy}, "
+            "Melhor custo de cada rodada na instância \\textit{toy} na Versão 0, "
             "com orçamento de 400 avaliações viáveis por rodada."
         ),
     ),
@@ -94,12 +94,12 @@ VERSOES = [
         formato="rodadas",
         metodos=METODOS_5,
         legenda_tabela=(
-            "Versão 1: custo médio e melhor custo das 10 sementes por "
-            "instância, antes da correção da lista restrita."
+            "Custo médio e melhor custo das 10 sementes por instância "
+            "na Versão 1, antes da correção da lista restrita."
         ),
         legenda_figura=(
-            "Versão 1: distância do custo médio de cada método ao menor "
-            "custo encontrado na instância."
+            "Distância do custo médio de cada método ao menor custo "
+            "encontrado na instância, na Versão 1."
         ),
     ),
     dict(
@@ -109,12 +109,12 @@ VERSOES = [
         formato="rodadas",
         metodos=METODOS_5,
         legenda_tabela=(
-            "Versão 2: custo médio e melhor custo das 10 sementes por "
-            "instância, depois da correção da lista restrita e da temperatura do SA."
+            "Custo médio e melhor custo das 10 sementes por instância "
+            "na Versão 2, depois da correção da lista restrita e da temperatura do SA."
         ),
         legenda_figura=(
-            "Versão 2: distância do custo médio de cada método ao menor "
-            "custo encontrado na instância."
+            "Distância do custo médio de cada método ao menor custo "
+            "encontrado na instância, na Versão 2."
         ),
     ),
     dict(
@@ -124,12 +124,12 @@ VERSOES = [
         formato="comparativo",
         metodos=METODOS_6,
         legenda_tabela=(
-            "Versão 3: custo médio e melhor custo das 10 sementes por "
-            "instância, com o movimento de fechamento ou troca de facilidades e o novo GA."
+            "Custo médio e melhor custo das 10 sementes por instância "
+            "na Versão 3, com o movimento de fechamento ou troca de facilidades e o novo GA."
         ),
         legenda_figura=(
-            "Versão 3: distância do custo médio de cada método ao menor "
-            "custo encontrado na instância."
+            "Distância do custo médio de cada método ao menor custo "
+            "encontrado na instância, na Versão 3."
         ),
     ),
 ]
