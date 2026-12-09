@@ -4,7 +4,7 @@
 \SetKwInput{KwRegra}{Regra de escolha}
 \KwIn{tempo limite}
 \KwOut{melhor solução encontrada}
-\KwRegra{a candidata de menor custo de transporte $c_{ij}$, multiplicado por um ruído sorteado entre 1 e 1,5 (sem ruído na primeira tentativa); no empate, a de maior capacidade livre}
+\KwRegra{a candidata de menor custo de transporte $c_{ij}$ somado a um ruído sorteado entre 0 e 30 (sem ruído na primeira tentativa); no empate, a de maior capacidade livre}
 $D^0 \gets$ facilidades em ordem crescente de custo fixo por unidade de capacidade, $f_j / C_j$, até cobrir a demanda total\;
 \textit{melhor} $\gets$ nenhuma\;
 \While{houver tempo}{

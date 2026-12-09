@@ -2,9 +2,11 @@
 \caption{GRASP e GRASP + SA}
 \label{alg:grasp-sa}
 \SetKwInput{KwRegra}{Regra de escolha}
+\SetKwInput{KwFechamento}{Fechamento ou troca}
 \KwIn{tempo limite, largura $\alpha$ da lista restrita, número de passos da busca local, temperatura relativa $\tau$ e fator de resfriamento $\beta$}
 \KwOut{melhor solução encontrada}
 \KwRegra{sorteio entre as candidatas mais baratas. O custo de uma candidata é $c_{ij}$, mais $f_j / C_j$ se ela ainda não foi usada, e entram no sorteio as que custam até $\textit{mín} + \alpha\, (\textit{máx} - \textit{mín})$}
+\KwFechamento{entre até 4 facilidades abertas sorteadas, \FuncSty{FecharOuTrocar} escolhe a de maior custo fixo por unidade enviada. Ela é fechada, se as demais cobrem a demanda total, ou trocada pela melhor de até 8 facilidades fechadas sorteadas, e os envios dela são realocados sem violar conflitos}
 $D^0 \gets$ as mesmas facilidades iniciais da gulosa (Algoritmo~\ref{alg:gulosa})\;
 \textit{melhor} $\gets$ nenhuma\;
 \While{houver tempo}{
@@ -14,7 +16,9 @@ $D^0 \gets$ as mesmas facilidades iniciais da gulosa (Algoritmo~\ref{alg:gulosa}
     guarda \textit{atual} como \textit{melhor}, se for mais barata\;
     $T \gets \tau \times$ custo de \textit{atual} \tcp*{temperatura inicial do SA}
     \For{cada passo da busca local}{
-        \textit{vizinha} $\gets$ \Vizinho{\textit{atual}} \tcp*{transferência ou troca de envios}
+        \textit{vizinha} $\gets$ nenhuma\;
+        \lComChance{0,25}{\textit{vizinha} $\gets$ \FecharOuTrocar{\textit{atual}}}
+        \lIf{não houver \textit{vizinha}}{\textit{vizinha} $\gets$ \Vizinho{\textit{atual}} \tcp*{transferência ou troca de envios}}
         \lIf{não houver vizinha viável}{encerra a busca local}
         guarda \textit{vizinha} como \textit{melhor}, se for mais barata\;
         $\Delta \gets$ custo de \textit{vizinha} $-$ custo de \textit{atual}\;

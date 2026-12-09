@@ -1,0 +1,238 @@
+"""Gera a tabela da referência do HiGHS e o gráfico da Versão 3 contra o limite inferior.
+
+Uso, a partir de relatorio/:  python3 scripts/gerar_resultados.py
+
+Fontes (em ../servidor/Test_Instance_MultiF/):
+  plots_V3_scipy/comparativo_V3_scipy.csv         custos da V3 e campos do solver
+  resultados_scipy/registro_execucao_scipy.md     tempos do solver
+
+Escreve:
+  tables/referencia_scipy.tex
+  figures/resultados_limite_inferior.pdf e .tex
+  figures/grafos_vs_ga.pdf e .tex
+
+Também imprime os números citados no texto, para conferência.
+"""
+
+import re
+from collections import defaultdict
+
+import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter, MaxNLocator
+
+from gerar_versoes import (
+    ESTILOS, METODOS_6, RAIZ, SERVIDOR, grafico_linhas, ler_comparativo, numero_br,
+    ordem_instancia,
+)
+
+REGISTRO_SCIPY = SERVIDOR / "resultados_scipy" / "registro_execucao_scipy.md"
+
+
+def tempos_solver() -> dict[str, float]:
+    """Tempo do solver por instância, em segundos, tirado do registro de execução."""
+    texto = REGISTRO_SCIPY.read_text(encoding="utf-8")
+
+    def numero(bruto: str) -> float:
+        return float(bruto.replace(".", "").replace(",", "."))
+
+    tempos = {
+        f"I_{m.group(1)}": numero(m.group(2))
+        for m in re.finditer(r"^\| `I_(\d+)` \| [\d.]+ \| ([\d.,]+) \|", texto, re.M)
+    }
+    # Toy e I_50 vêm do lote anterior, de 1.000 s, citado em prosa no registro
+    for instancia in ("toy", "I_50"):
+        achado = re.search(rf"\*\*([\d.,]+) s\*\* para `{instancia}`", texto)
+        if achado:
+            tempos[instancia] = numero(achado.group(1))
+    return tempos
+
+
+def grafico_grafos_vs_ga(instancias: list[str], por_instancia: dict) -> list[float]:
+    """GRASP com grafos × GA: custos médios com as referências do HiGHS e diferença.
+
+    Devolve a diferença por instância, 100 × (média do GA − média do GRASP com
+    grafos) / média do GRASP com grafos.
+    """
+    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 8})
+    fig = plt.figure(figsize=(6.0, 4.3))
+    topo = fig.add_axes((0.12, 0.47, 0.87, 0.33))
+    baixo = fig.add_axes((0.12, 0.08, 0.87, 0.28), sharex=topo)
+    xs = list(range(len(instancias)))
+    grafos = [por_instancia[i]["metodos"]["GRASP com grafos"][0] for i in instancias]
+    ga = [por_instancia[i]["metodos"]["GA"][0] for i in instancias]
+    inferior = [por_instancia[i]["inferior"] for i in instancias]
+    viavel = [por_instancia[i]["viavel"] for i in instancias]
+    topo.fill_between(xs, inferior, viavel, color="#e9e3f2", linewidth=0)
+    topo.plot(xs, viavel, color="#7b4a9a", linestyle=(0, (1, 1.5)), marker="s",
+              markersize=3.5, linewidth=1.3, label="HiGHS: solução viável")
+    topo.plot(xs, inferior, color="#5e6b7d", linestyle=(0, (5, 2, 1, 2)), marker="^",
+              markersize=3.8, linewidth=1.3, label="HiGHS: limite inferior")
+    for metodo, valores in (("GRASP com grafos", grafos), ("GA", ga)):
+        topo.plot(xs, valores, label=metodo, linewidth=1.4, markersize=4.2,
+                  markeredgewidth=1.0, **ESTILOS[metodo])
+    topo.yaxis.set_major_locator(MaxNLocator(nbins=4))
+    topo.yaxis.set_major_formatter(FuncFormatter(lambda v, _: numero_br(v)))
+    topo.set_ylabel("custo", fontsize=7.5, color="#3b4252")
+    topo.tick_params(axis="x", labelbottom=False, length=2.5)
+
+    diferenca = [(a - g) / g * 100 for a, g in zip(ga, grafos)]
+    for x, d in zip(xs, diferenca):
+        if abs(d) < 0.05:
+            baixo.plot(x, 0, marker="o", color="#5e6b7d", markersize=3.5)
+            continue
+        cor = ESTILOS["GA"]["color"] if d < 0 else ESTILOS["GRASP com grafos"]["color"]
+        baixo.vlines(x, 0, d, color=cor, linewidth=1.4)
+        baixo.plot(x, d, marker="D" if d < 0 else "v", color=cor, markersize=4.2,
+                   markerfacecolor="white" if d < 0 else cor, markeredgewidth=1.0)
+        texto = ("+" if d > 0 else "−") + numero_br(abs(d), 1) + "%"
+        baixo.text(x, d + (0.9 if d > 0 else -0.9), texto, ha="center",
+                   va="bottom" if d > 0 else "top", fontsize=6.5, color=cor)
+    baixo.axhline(0, color="#5e6b7d", linewidth=0.8)
+    baixo.set_ylim(min(diferenca) - 3.2, max(diferenca) + 3.2)
+    baixo.yaxis.set_major_locator(MaxNLocator(nbins=5))
+    baixo.yaxis.set_major_formatter(FuncFormatter(
+        lambda v, _: ("−" if v < 0 else "") + numero_br(abs(v)) + "%"))
+    baixo.set_ylabel("GA em relação\nao GRASP com grafos", fontsize=7.5, color="#3b4252")
+    rotulos = [i + ("*" if por_instancia[i]["status"] == "OTIMO" else "") for i in instancias]
+    baixo.set_xticks(xs, rotulos)
+    baixo.tick_params(axis="x", labelsize=7.5, length=2.5)
+
+    for ax in (topo, baixo):
+        ax.tick_params(axis="y", labelsize=7.5, length=0, colors="#3b4252")
+        ax.grid(axis="y", color="#d8dee9", linewidth=0.7)
+        ax.set_axisbelow(True)
+        for lado in ("top", "right"):
+            ax.spines[lado].set_visible(False)
+        ax.set_xlim(-0.4, len(instancias) - 0.6)
+
+    fig.text(0.5, 0.965, "Versão 3", ha="center", va="center",
+             fontsize=10.5, fontweight="bold", color="#1b2433")
+    fig.legend(*topo.get_legend_handles_labels(), loc="center", ncol=4,
+               bbox_to_anchor=(0.5, 0.915), frameon=False, fontsize=7.5,
+               handlelength=3.0, columnspacing=1.3)
+    fig.text(0.12, 0.845, "Custo médio do GRASP com grafos e do GA e intervalo do HiGHS",
+             ha="left", va="center", fontsize=8.5, color="#1b2433")
+    fig.text(0.12, 0.405,
+             "Diferença entre as médias: acima de zero favorece o GRASP com grafos; "
+             "abaixo, o GA",
+             ha="left", va="center", fontsize=8.5, color="#1b2433")
+
+    nome = "grafos_vs_ga"
+    saida = RAIZ / "figures" / f"{nome}.pdf"
+    fig.savefig(saida)
+    plt.close(fig)
+    (RAIZ / "figures" / f"{nome}.tex").write_text(
+        "\n".join([
+            "\\begin{figure}[!htbp]",
+            "\\centering",
+            f"\\includegraphics[width=\\textwidth]{{figures/{nome}.pdf}}",
+            "\\caption{GRASP com grafos e GA na Versão 3, com as referências do HiGHS. "
+            "* Ótimo comprovado.}",
+            "\\label{fig:grafos-vs-ga}",
+            "\\end{figure}",
+            "",
+        ]),
+        encoding="utf-8",
+    )
+    print(saida.relative_to(RAIZ))
+    return diferenca
+
+
+def main() -> None:
+    linhas = ler_comparativo()
+    por_instancia: dict[str, dict] = defaultdict(lambda: {"metodos": {}})
+    for linha in linhas:
+        dados = por_instancia[linha["Inst"]]
+        dados["status"] = linha["Status_SciPy"]
+        dados["viavel"] = float(linha["Viavel_SciPy"])
+        dados["inferior"] = float(linha["LimiteInferior_SciPy"])
+        dados["metodos"][linha["Metodo"]] = (float(linha["AvgV_V3"]), float(linha["Best_V3"]))
+    instancias = sorted(por_instancia, key=ordem_instancia)
+    tempos = tempos_solver()
+    faltando = [i for i in instancias if i not in tempos]
+    assert not faltando, f"Sem tempo do solver para {faltando}"
+
+    # Tabela da referência
+    corpo = []
+    for instancia in instancias:
+        dados = por_instancia[instancia]
+        melhor_mh = min(best for _, best in dados["metodos"].values())
+        otimo = dados["status"] == "OTIMO"
+        situacao = "ótimo" if otimo else "limite de tempo"
+        distancia = (melhor_mh - dados["inferior"]) / dados["inferior"] * 100
+        corpo.append(
+            f"{instancia.replace('_', chr(92) + '_')} & {situacao} & "
+            f"{numero_br(dados['viavel'])} & {numero_br(dados['inferior'])} & "
+            f"{numero_br(melhor_mh)} & {numero_br(distancia, 1)} & "
+            f"{numero_br(tempos[instancia], 1 if tempos[instancia] < 100 else 0)} \\\\"
+        )
+    tabela = "\n".join([
+        "\\begin{table}[!htbp]",
+        "\\centering",
+        "\\caption{Referência obtida com o HiGHS.}",
+        "\\label{tab:referencia-scipy}",
+        "\\footnotesize",
+        "\\begin{tabular}{llrrrrr}",
+        "\\toprule",
+        " & & Solução & Limite & Melhor & Distância & Tempo \\\\",
+        "Instância & Situação & viável & inferior & da V3 & (\\%) & (s) \\\\",
+        "\\midrule",
+        *corpo,
+        "\\bottomrule",
+        "\\end{tabular}",
+        "\\end{table}",
+        "",
+    ])
+    (RAIZ / "tables" / "referencia_scipy.tex").write_text(tabela, encoding="utf-8")
+    print("tables/referencia_scipy.tex")
+
+    # Gráfico: distância do custo médio ao limite inferior
+    series = {m: [] for m in METODOS_6}
+    for instancia in instancias:
+        dados = por_instancia[instancia]
+        for metodo in METODOS_6:
+            media = dados["metodos"][metodo][0]
+            series[metodo].append((media - dados["inferior"]) / dados["inferior"] * 100)
+    grafico_linhas(
+        "Versão 3", "Distância do custo médio ao limite inferior do HiGHS",
+        instancias, series, "resultados_limite_inferior",
+        "Distância do custo médio de cada método ao limite inferior do HiGHS, "
+        "que coincide com o ótimo na \\textit{toy}, na I\\_50 e na I\\_100.",
+        "fig:resultados-limite-inferior",
+    )
+
+    diferenca = grafico_grafos_vs_ga(instancias, por_instancia)
+
+    # Números citados no texto
+    print("\n== GA em relação ao GRASP com grafos (média, %)")
+    print("  ", {i: round(d, 2) for i, d in zip(instancias, diferenca)})
+    print("\n== Distância da média ao limite inferior (%), sem a toy")
+    for metodo in METODOS_6:
+        valores = [(s, i) for s, i in zip(series[metodo], instancias) if i != "toy"]
+        print(f"  {metodo:22s} {min(valores)[0]:5.1f} ({min(valores)[1]}) .. "
+              f"{max(valores)[0]:5.1f} ({max(valores)[1]})")
+    print("\n== Por instância: menor média, melhor Best e distâncias ao limite inferior")
+    for instancia in instancias:
+        dados = por_instancia[instancia]
+        lb = dados["inferior"]
+        vence_media = min(dados["metodos"], key=lambda m: dados["metodos"][m][0])
+        vence_best = min(dados["metodos"], key=lambda m: dados["metodos"][m][1])
+        best = dados["metodos"][vence_best][1]
+        print(f"  {instancia:7s} média: {vence_media:22s} best: {vence_best:22s} "
+              f"best−LI {(best - lb) / lb * 100:5.1f}%  HiGHS−best {(dados['viavel'] - best) / dados['viavel'] * 100:5.1f}% "
+              f"status {dados['status']}")
+    print("\n== Diferença entre média e melhor custo ((AvgV − Best)/Best, %), sem a toy")
+    for metodo in METODOS_6:
+        valores = [
+            (por_instancia[i]["metodos"][metodo][0] / por_instancia[i]["metodos"][metodo][1] - 1) * 100
+            for i in instancias if i != "toy"
+        ]
+        print(f"  {metodo:22s} {min(valores):4.2f} .. {max(valores):4.2f}")
+    print("\n== Solução do HiGHS igual ao melhor custo da gulosa")
+    print("  ", [i for i in instancias if por_instancia[i]["status"] != "OTIMO"
+                 and por_instancia[i]["viavel"] == por_instancia[i]["metodos"]["Gulosa"][1]])
+    print("\n== Tempos do solver:", {i: tempos[i] for i in instancias})
+
+
+if __name__ == "__main__":
+    main()

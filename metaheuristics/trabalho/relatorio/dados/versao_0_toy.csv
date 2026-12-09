@@ -1,4 +1,4 @@
-# Primeira versão: instância toy, orçamento de 400 avaliações viáveis por rodada, 20/11/2026.
+# Versão 0: instância toy, orçamento de 400 avaliações viáveis por rodada, 20/11/2026.
 # Fonte: saída da célula "Comparação na instância carregada" do Colab de 20/11
 # (as mesmas saídas ficaram no notebook Trabalho_MH_Grafos.ipynb de 760a5a6 a 63bf9dd).
 # Cada valor é o melhor custo da rodada (semente x método).
