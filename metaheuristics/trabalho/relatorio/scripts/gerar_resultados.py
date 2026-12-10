@@ -393,8 +393,8 @@ def main() -> None:
     grafico_linhas(
         "Versão 3", "Distância do custo médio ao limite inferior do HiGHS",
         instancias, series, "resultados_limite_inferior",
-        "Distância do custo médio de cada método ao limite inferior do HiGHS, "
-        "que coincide com o ótimo na \\textit{toy}, na I\\_50 e na I\\_100.",
+        "Distância do custo médio de cada método ao limite inferior do HiGHS, na Versão 3. "
+        "Na \\textit{toy}, na I\\_50 e na I\\_100, o limite é o ótimo.",
         "fig:resultados-limite-inferior",
     )
 
