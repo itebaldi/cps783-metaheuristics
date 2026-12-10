@@ -1,3 +1,5 @@
+% O artigo resumido define \RedeFluxoAlg no preâmbulo, porque não tem a figura da rede.
+\providecommand{\RedeFluxoAlg}{a rede da Figura~\ref{fig:rede-fluxo}}
 \begin{algorithm}[!htbp]
 \caption{GRASP com grafos e GRASP + SA com grafos}
 \label{alg:grasp-sa-grafos}
@@ -7,7 +9,7 @@
 \KwIn{tempo limite, largura $\alpha$ da lista restrita, número de passos da busca local, temperatura inicial $T_0$ e fator de resfriamento $\beta$}
 \KwOut{melhor solução encontrada}
 \KwConfiguracao{para cada facilidade $j$, o conjunto $A_j$ dos clientes que ela pode atender, sem dois clientes em conflito (um conjunto independente no grafo de conflitos)}
-\KwAvaliacao{\FluxoMinimo{$A$} resolve a rede da Figura~\ref{fig:rede-fluxo}, que decide quanto enviar por cada ligação, e falha se a demanda não puder ser toda atendida}
+\KwAvaliacao{\FluxoMinimo{$A$} resolve \RedeFluxoAlg, que decide quanto enviar por cada ligação, e falha se a demanda não puder ser toda atendida}
 \KwFechamento{\FuncSty{FecharOuTrocar} (Algoritmo~\ref{alg:grasp-sa}) aplicado à solução atual. A facilidade fechada perde suas ligações, e cada facilidade que recebeu envios liga os clientes que atende agora e mantém as ligações antigas sem conflito com eles}
 $D^0 \gets$ as mesmas facilidades iniciais da gulosa (Algoritmo~\ref{alg:gulosa})\;
 \textit{melhor} $\gets$ nenhuma\;
