@@ -1,9 +1,12 @@
 """Genetic algorithm with mixed path relinking on chromosomes.
 
 At regular intervals, the best individual is relinked with a guide from
-the elite pool. Moves copy favourite facilities or swap customer positions.
+the elite pool, which considers the three best distinct chromosomes in each
+generation. Moves copy favourite facilities or swap customer positions.
 The usual greedy decoder evaluates the intermediate chromosomes. A distinct
 result can enter the population if it improves on the worst individual.
+
+This extension of ``ga`` (Section 7, sec:populacional) is outside the article.
 """
 
 import random
@@ -13,14 +16,14 @@ from metaheuristics.trabalho.codigos.ga import Cromossomo
 from metaheuristics.trabalho.codigos.ga import Individuo
 from metaheuristics.trabalho.codigos.ga import avaliar_cromossomo
 from metaheuristics.trabalho.codigos.ga import evoluir
+from metaheuristics.trabalho.codigos.path_relinking import SolucaoElite
+from metaheuristics.trabalho.codigos.path_relinking import atualizar_elite
+from metaheuristics.trabalho.codigos.path_relinking import reconectar
+from metaheuristics.trabalho.codigos.path_relinking import sortear_guia
 from metaheuristics.trabalho.codigos.utils import Instancia
 from metaheuristics.trabalho.codigos.utils import RegistroRodada
 from metaheuristics.trabalho.codigos.utils import ResultadoRodada
-from metaheuristics.trabalho.codigos.utils import SolucaoElite
-from metaheuristics.trabalho.codigos.utils import atualizar_elite
 from metaheuristics.trabalho.codigos.utils import executar_rodada
-from metaheuristics.trabalho.codigos.utils import reconectar
-from metaheuristics.trabalho.codigos.utils import sortear_guia
 
 TAMANHO_ELITE = 10
 """Maximum number of chromosomes in the elite pool."""
@@ -28,8 +31,11 @@ TAMANHO_ELITE = 10
 DIFERENCA_MINIMA = 2
 """Minimum distance for a candidate that does not beat the best elite cost."""
 
-INTERVALO_RECONEXAO = 10
+INTERVALO_RECONEXAO = 20
 """Number of generations between relinking attempts."""
+
+CANDIDATOS_ELITE = 3
+"""Maximum number of distinct chromosomes offered to the pool per generation."""
 
 PASSOS_RECONEXAO = 20
 """Maximum steps in each path relinking call."""
@@ -42,14 +48,16 @@ MovimentoCromossomo = tuple[str, int]
 
 
 def diferencas_cromossomos(
-    a: Cromossomo, b: Cromossomo
+    primeiro: Cromossomo, segundo: Cromossomo
 ) -> list[MovimentoCromossomo]:
     """List the differing favourite facilities and customer positions.
 
     Parameters
     ----------
-    a, b : Cromossomo
-        Chromosomes of the same instance.
+    primeiro : Cromossomo
+        First chromosome.
+    segundo : Cromossomo
+        Second chromosome of the same instance.
 
     Returns
     -------
@@ -58,13 +66,17 @@ def diferencas_cromossomos(
     """
     favoritas = [
         ("favorita", cliente)
-        for cliente, (x, y) in enumerate(zip(a.favoritas, b.favoritas))
-        if x != y
+        for cliente, (favorita_no_primeiro, favorita_no_segundo) in enumerate(
+            zip(primeiro.favoritas, segundo.favoritas)
+        )
+        if favorita_no_primeiro != favorita_no_segundo
     ]
     posicoes = [
         ("posicao", posicao)
-        for posicao, (x, y) in enumerate(zip(a.ordem, b.ordem))
-        if x != y
+        for posicao, (cliente_no_primeiro, cliente_no_segundo) in enumerate(
+            zip(primeiro.ordem, segundo.ordem)
+        )
+        if cliente_no_primeiro != cliente_no_segundo
     ]
     return favoritas + posicoes
 
@@ -100,20 +112,22 @@ def aplicar_movimento(
     return Cromossomo(tuple(ordem), corrente.favoritas)
 
 
-def distancia_cromossomos(a: Cromossomo, b: Cromossomo) -> int:
+def distancia_cromossomos(primeiro: Cromossomo, segundo: Cromossomo) -> int:
     """Count the differing favourite facilities and customer positions.
 
     Parameters
     ----------
-    a, b : Cromossomo
-        Chromosomes of the same instance.
+    primeiro : Cromossomo
+        First chromosome.
+    segundo : Cromossomo
+        Second chromosome of the same instance.
 
     Returns
     -------
     int
         Number of differing attributes.
     """
-    return len(diferencas_cromossomos(a, b))
+    return len(diferencas_cromossomos(primeiro, segundo))
 
 
 class _Reconexao:
@@ -128,6 +142,7 @@ class _Reconexao:
     """
 
     def __init__(self, instancia: Instancia, registro: RegistroRodada) -> None:
+        """Initialise the elite pool and generation counter."""
         self.instancia = instancia
         self.registro = registro
         self.elite: list[SolucaoElite[Cromossomo]] = []
@@ -138,14 +153,26 @@ class _Reconexao:
     ) -> list[Individuo]:
         """Update the pool and offer a relinked chromosome to the population."""
         self.geracao += 1
-        melhor = min(populacao, key=lambda individuo: individuo.custo)
-        ponta = SolucaoElite(melhor.cromossomo, melhor.custo)
-        atualizar_elite(
-            self.elite, ponta, distancia_cromossomos, TAMANHO_ELITE, DIFERENCA_MINIMA
-        )
+        por_custo = sorted(populacao, key=lambda individuo: individuo.custo)
+        vistos: set[Cromossomo] = set()
+        for individuo in por_custo:
+            if individuo.cromossomo in vistos:
+                continue
+            vistos.add(individuo.cromossomo)
+            atualizar_elite(
+                self.elite,
+                SolucaoElite(individuo.cromossomo, individuo.custo),
+                distancia_cromossomos,
+                TAMANHO_ELITE,
+                DIFERENCA_MINIMA,
+            )
+            if len(vistos) == CANDIDATOS_ELITE:
+                break
         if self.geracao % INTERVALO_RECONEXAO:
             return populacao
 
+        melhor = por_custo[0]
+        ponta = SolucaoElite(melhor.cromossomo, melhor.custo)
         guia = sortear_guia(
             self.elite, ponta.estado, distancia_cromossomos, gerador_aleatorio
         )

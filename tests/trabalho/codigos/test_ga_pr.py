@@ -55,8 +55,8 @@ def test_aplicar_movimento__favorita_copiada_do_alvo() -> None:
 
 
 def test_diferencas_cromossomos__iguais_nao_tem_movimento() -> None:
-    a = Cromossomo((0, 1, 2), (0, SEM_FAVORITA, 1))
-    b = Cromossomo((0, 1, 2), (0, SEM_FAVORITA, 1))
+    ponta_a = Cromossomo((0, 1, 2), (0, SEM_FAVORITA, 1))
+    ponta_b = Cromossomo((0, 1, 2), (0, SEM_FAVORITA, 1))
 
-    assert diferencas_cromossomos(a, b) == []
-    assert distancia_cromossomos(a, b) == 0
+    assert diferencas_cromossomos(ponta_a, ponta_b) == []
+    assert distancia_cromossomos(ponta_a, ponta_b) == 0

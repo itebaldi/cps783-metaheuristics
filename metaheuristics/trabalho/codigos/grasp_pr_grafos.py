@@ -5,31 +5,33 @@ customer sets for the facilities. Copying an entire set preserves the
 conflict constraints within that facility. A min-cost flow checks whether
 the new links can carry all demand and gives the cost of the allocation.
 The best feasible intermediate solution starts another local search.
+
+This extension of ``grasp_grafos`` (Section 6.2, subsec:grasp_sa_grafos) is
+outside the article.
 """
 
 import random
-from functools import partial
 from itertools import count
 
 import networkx as nx
 import numpy as np
 
+from metaheuristics.trabalho.codigos.construtiva import facilidades_abertas_por_razao
 from metaheuristics.trabalho.codigos.grasp_grafos import PASSOS_BUSCA_LOCAL
+from metaheuristics.trabalho.codigos.grasp_grafos import Ligacoes
+from metaheuristics.trabalho.codigos.grasp_grafos import SolucaoLigacoes
+from metaheuristics.trabalho.codigos.grasp_grafos import busca_local_ligacoes
+from metaheuristics.trabalho.codigos.grasp_grafos import construir_solucao_ligacoes
+from metaheuristics.trabalho.codigos.grasp_grafos import criar_grafo_conflitos
+from metaheuristics.trabalho.codigos.grasp_grafos import fluxo_minimo
+from metaheuristics.trabalho.codigos.path_relinking import SolucaoElite
+from metaheuristics.trabalho.codigos.path_relinking import atualizar_elite
+from metaheuristics.trabalho.codigos.path_relinking import reconectar
+from metaheuristics.trabalho.codigos.path_relinking import sortear_guia
 from metaheuristics.trabalho.codigos.utils import Instancia
-from metaheuristics.trabalho.codigos.utils import Ligacoes
 from metaheuristics.trabalho.codigos.utils import RegistroRodada
 from metaheuristics.trabalho.codigos.utils import ResultadoRodada
-from metaheuristics.trabalho.codigos.utils import SolucaoElite
-from metaheuristics.trabalho.codigos.utils import SolucaoLigacoes
-from metaheuristics.trabalho.codigos.utils import atualizar_elite
-from metaheuristics.trabalho.codigos.utils import busca_local_ligacoes
-from metaheuristics.trabalho.codigos.utils import construir_solucao_ligacoes
-from metaheuristics.trabalho.codigos.utils import criar_grafo_conflitos
 from metaheuristics.trabalho.codigos.utils import executar_rodada
-from metaheuristics.trabalho.codigos.utils import facilidades_abertas_por_razao
-from metaheuristics.trabalho.codigos.utils import reconectar
-from metaheuristics.trabalho.codigos.utils import resolver_rede_transporte
-from metaheuristics.trabalho.codigos.utils import sortear_guia
 
 TAMANHO_ELITE = 10
 """Maximum number of link states in the elite pool."""
@@ -44,20 +46,30 @@ AMOSTRA_RECONEXAO = 8
 """Maximum moves sampled at each relinking step."""
 
 
-def diferencas_ligacoes(a: Ligacoes, b: Ligacoes) -> list[int]:
+def diferencas_ligacoes(
+    primeiras_ligacoes: Ligacoes, segundas_ligacoes: Ligacoes
+) -> list[int]:
     """List the facilities with different customer sets.
 
     Parameters
     ----------
-    a, b : Ligacoes
-        Link states of the same instance.
+    primeiras_ligacoes : Ligacoes
+        First link state.
+    segundas_ligacoes : Ligacoes
+        Second link state of the same instance.
 
     Returns
     -------
     list of int
         Indices of the facilities where the links differ.
     """
-    return [facilidade for facilidade, (x, y) in enumerate(zip(a, b)) if x != y]
+    return [
+        facilidade
+        for facilidade, (clientes_na_primeira, clientes_na_segunda) in enumerate(
+            zip(primeiras_ligacoes, segundas_ligacoes)
+        )
+        if clientes_na_primeira != clientes_na_segunda
+    ]
 
 
 def aplicar_ligacao(corrente: Ligacoes, alvo: Ligacoes, facilidade: int) -> Ligacoes:
@@ -78,36 +90,67 @@ def aplicar_ligacao(corrente: Ligacoes, alvo: Ligacoes, facilidade: int) -> Liga
     return corrente[:facilidade] + (alvo[facilidade],) + corrente[facilidade + 1 :]
 
 
-def distancia_ligacoes(a: Ligacoes, b: Ligacoes) -> int:
+def distancia_ligacoes(
+    primeiras_ligacoes: Ligacoes, segundas_ligacoes: Ligacoes
+) -> int:
     """Count the facilities with different customer sets.
 
     Parameters
     ----------
-    a, b : Ligacoes
-        Link states of the same instance.
+    primeiras_ligacoes : Ligacoes
+        First link state.
+    segundas_ligacoes : Ligacoes
+        Second link state of the same instance.
 
     Returns
     -------
     int
         Number of facilities where the links differ.
     """
-    return sum(x != y for x, y in zip(a, b))
+    return sum(
+        clientes_na_primeira != clientes_na_segunda
+        for clientes_na_primeira, clientes_na_segunda in zip(
+            primeiras_ligacoes, segundas_ligacoes
+        )
+    )
 
 
-def _avaliar_ligacoes(
-    ligacoes: Ligacoes,
-    *,
+def _reconectar_ligacoes(
+    otimo: SolucaoElite[Ligacoes],
+    guia: SolucaoElite[Ligacoes],
     instancia: Instancia,
     grafo_conflitos: nx.Graph,
+    gerador_aleatorio: random.Random,
     registro: RegistroRodada,
-) -> int | None:
-    """Solve and record a relinking candidate, or check the deadline on failure."""
-    solucao = resolver_rede_transporte(instancia, grafo_conflitos, ligacoes)
-    if solucao is None:
-        registro.verificar_prazo()
-        return None
-    alocacao, abertas, custo = solucao
-    return registro.registrar(custo, alocacao, abertas)
+) -> SolucaoLigacoes | None:
+    """Relink two states and retain the allocation of the best intermediate."""
+    melhor: SolucaoLigacoes | None = None
+
+    def avaliar(ligacoes: Ligacoes) -> int | None:
+        """Record a feasible candidate and retain the best allocation."""
+        nonlocal melhor
+        solucao = fluxo_minimo(instancia, grafo_conflitos, ligacoes)
+        if solucao is None:
+            registro.verificar_prazo()
+            return None
+        alocacao, abertas, custo = solucao
+        registro.registrar(custo, alocacao, abertas)
+        # Match the relinking engine's strict improvement rule, including ties.
+        if melhor is None or custo < melhor.custo:
+            melhor = SolucaoLigacoes(ligacoes, alocacao, abertas, custo)
+        return custo
+
+    reconectar(
+        otimo,
+        guia,
+        diferencas_ligacoes,
+        aplicar_ligacao,
+        avaliar,
+        PASSOS_RECONEXAO,
+        AMOSTRA_RECONEXAO,
+        gerador_aleatorio,
+    )
+    return melhor
 
 
 def _buscar(instancia: Instancia, semente: int, registro: RegistroRodada) -> None:
@@ -118,12 +161,6 @@ def _buscar(instancia: Instancia, semente: int, registro: RegistroRodada) -> Non
     abertas_pela_razao = facilidades_abertas_por_razao(instancia)
     todas = np.ones(instancia.numero_facilidades, dtype=int)
     elite: list[SolucaoElite[Ligacoes]] = []
-    avaliar = partial(
-        _avaliar_ligacoes,
-        instancia=instancia,
-        grafo_conflitos=grafo_conflitos,
-        registro=registro,
-    )
 
     for reinicio in count():
         registro.verificar_prazo()
@@ -156,34 +193,26 @@ def _buscar(instancia: Instancia, semente: int, registro: RegistroRodada) -> Non
             elite, otimo.estado, distancia_ligacoes, gerador_aleatorio
         )
         if guia is not None:
-            religada = reconectar(
+            religada = _reconectar_ligacoes(
                 otimo,
                 guia,
-                diferencas_ligacoes,
-                aplicar_ligacao,
-                avaliar,
-                PASSOS_RECONEXAO,
-                AMOSTRA_RECONEXAO,
+                instancia,
+                grafo_conflitos,
                 gerador_aleatorio,
+                registro,
             )
             if religada is not None:
-                # Recover the allocation of the already recorded solution.
                 registro.verificar_prazo()
-                refeita = resolver_rede_transporte(
-                    instancia, grafo_conflitos, religada.estado
+                solucao = busca_local_ligacoes(
+                    instancia,
+                    grafo_conflitos,
+                    religada,
+                    clientes_com_demanda,
+                    PASSOS_BUSCA_LOCAL,
+                    gerador_aleatorio,
+                    registro,
                 )
-                registro.verificar_prazo()
-                if refeita is not None:
-                    solucao = busca_local_ligacoes(
-                        instancia,
-                        grafo_conflitos,
-                        SolucaoLigacoes(religada.estado, *refeita),
-                        clientes_com_demanda,
-                        PASSOS_BUSCA_LOCAL,
-                        gerador_aleatorio,
-                        registro,
-                    )
-                    candidatas.append(SolucaoElite(solucao.ligacoes, solucao.custo))
+                candidatas.append(SolucaoElite(solucao.ligacoes, solucao.custo))
         for candidata in candidatas:
             atualizar_elite(
                 elite, candidata, distancia_ligacoes, TAMANHO_ELITE, DIFERENCA_MINIMA

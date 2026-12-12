@@ -1,13 +1,36 @@
 """Genetic algorithm (GA) with a greedy decoder and three search phases.
 
-A chromosome holds the order in which customers are served and, for each
-customer, an optional favourite facility. The decoder runs the shared greedy
-construction: each piece of demand goes to the eligible facility with the
-lowest score (transport cost, plus fixed cost per unit of capacity while the
-facility is unused), unless the favourite is eligible and within a bonus of
-that score. The population evolves by elitism, tournament selection, order
-crossover, mutation and random immigrants. As the time budget is consumed,
-the parameters move from exploration to intensification.
+Article: Section 7 (sec:populacional), "Metaheurística Populacional",
+Algorithm 5 (alg:ga) and Figures 6 (fig:ga-cromossomo) and 7
+(fig:ga-operadores).
+
+A chromosome specifies the order of the customers and their favourite
+facilities. The greedy decoder gives eligible favourites a score bonus.
+The population evolves by elitism, tournament selection, order crossover,
+mutation and random immigrants. As the time budget is consumed, the
+parameters move from exploration to intensification.
+
+Correspondence with the article
+-------------------------------
+- ``Cromossomo`` encodes the order and favourites (Figure 6a).
+  ``Individuo`` pairs it with its decoded cost, and ``SEM_FAVORITA``
+  marks a customer without a favourite.
+- For "Decodificação" (Figure 6b and 6c), ``_decodificar`` calls "Construir"
+  with all facilities and the chromosome's order. ``_escolher_com_favorita``
+  uses ``grasp.notas_grasp`` and ``BONUS_FAVORITA`` (b = 4).
+- For the initial population (Section 7), ``_calcular_preferencias`` builds
+  ``Preferencias``. ``_favorita_aleatoria`` and ``_gerar_cromossomo``
+  use ``JANELA_INICIAL_FAVORITAS`` (12) and
+  ``PROBABILIDADE_LISTA_POR_NOTA`` (75%). The population has
+  ``TAMANHO_POPULACAO`` individuals (N = 32).
+- Among the operators (Figure 7b and 7c), ``_torneio`` implements "Torneio",
+  ``_cruzar`` implements "Cruzar", and ``_mutar`` implements "Mutar".
+- For "Fases" (Figure 7d), ``_indice_fase`` selects a ``Fase`` from ``FASES``.
+- In the genetic algorithm (Figure 7a), ``avaliar_cromossomo`` discards incomplete
+  solutions. ``evoluir`` and ``executar_ga`` implement elitism and immigrants.
+  ``ESTAGNACAO_PARA_IMIGRANTES`` (25), ``ACRESCIMO_IMIGRANTES`` (8 percentage
+  points), and ``TAXA_MAXIMA_IMIGRANTES`` (30%) control the immigrant rate.
+  ``Intensificacao`` supplies the hook used by ``ga_pr``.
 """
 
 import random
@@ -20,81 +43,40 @@ from typing import NamedTuple
 import numpy as np
 from numpy.typing import NDArray
 
+from metaheuristics.trabalho.codigos.construtiva import construir_alocacao
+from metaheuristics.trabalho.codigos.grasp import notas_grasp
 from metaheuristics.trabalho.codigos.utils import Alocacao
 from metaheuristics.trabalho.codigos.utils import FimDaRodada
 from metaheuristics.trabalho.codigos.utils import Instancia
 from metaheuristics.trabalho.codigos.utils import RegistroRodada
 from metaheuristics.trabalho.codigos.utils import ResultadoRodada
 from metaheuristics.trabalho.codigos.utils import VetorInteiro
-from metaheuristics.trabalho.codigos.utils import construir_alocacao
 from metaheuristics.trabalho.codigos.utils import executar_rodada
 from metaheuristics.trabalho.codigos.utils import facilidades_usadas
 
-TAMANHO_POPULACAO = 32
-"""Number of individuals in each generation."""
+SEM_FAVORITA = -1
+"""Sentinel −1 for a customer without a favourite facility."""
 
 BONUS_FAVORITA = 4.0
-"""Score advantage given to the favourite facility of a customer."""
+"""Score bonus b = 4 for the customer's favourite facility."""
+
+TAMANHO_POPULACAO = 32
+"""Population size N = 32 per generation."""
 
 JANELA_INICIAL_FAVORITAS = 12
-"""Favourites of the initial population come from this many best options."""
-
-SEM_FAVORITA = -1
-"""Marks a customer without a favourite facility."""
+"""Favourites of the initial population come from the 12 best options."""
 
 PROBABILIDADE_LISTA_POR_NOTA = 0.75
-"""Chance of drawing a favourite by score instead of by transport cost."""
+"""Probability 0.75 of drawing a favourite from the score-ranked list."""
 
 ESTAGNACAO_PARA_IMIGRANTES = 25
-"""Generations without improvement that raise the immigrant rate."""
+"""Number of generations (25) without improvement that raises immigration."""
 
 ACRESCIMO_IMIGRANTES = 0.08
-"""Increase of the immigrant rate under stagnation."""
+"""Increase of 8 percentage points in the immigrant rate under stagnation."""
 
 TAXA_MAXIMA_IMIGRANTES = 0.30
-"""Upper bound of the immigrant rate under stagnation."""
-
-
-@dataclass(frozen=True)
-class Fase:
-    """Parameters of one phase of the search.
-
-    Attributes
-    ----------
-    nome : str
-        Name of the phase.
-    ate_fracao_do_tempo : float
-        The phase lasts until this fraction of the time budget.
-    tamanho_torneio : int
-        Individuals compared in each tournament.
-    taxa_imigrantes : float
-        Chance that a new individual is a random immigrant.
-    probabilidade_mutacao_ordem : float
-        Chance of swapping two customers in the order.
-    probabilidade_mutacao_favoritas : float
-        Chance of drawing new favourites for some customers.
-    janela_favoritas : int
-        New favourites come from this many best options of the customer.
-    maximo_clientes_mutados : int
-        Upper bound on the customers that get a new favourite.
-    """
-
-    nome: str
-    ate_fracao_do_tempo: float
-    tamanho_torneio: int
-    taxa_imigrantes: float
-    probabilidade_mutacao_ordem: float
-    probabilidade_mutacao_favoritas: float
-    janela_favoritas: int
-    maximo_clientes_mutados: int
-
-
-FASES = (
-    Fase("Exploração", 0.35, 2, 0.22, 0.55, 0.85, 12, 12),
-    Fase("Transição", 0.75, 3, 0.10, 0.35, 0.70, 8, 6),
-    Fase("Intensificação", 1.0, 5, 0.03, 0.20, 0.55, 4, 2),
-)
-"""Phases of the search, from exploration to intensification."""
+"""Upper bound of 30% on the immigrant rate under stagnation."""
 
 
 @dataclass(frozen=True)
@@ -143,177 +125,51 @@ class Preferencias:
     por_transporte: NDArray[np.int_]
 
 
-def executar_ga(
-    instancia: Instancia, semente: int, limite_segundos: float
-) -> ResultadoRodada:
-    """Run the genetic algorithm until the time limit.
+@dataclass(frozen=True)
+class Fase:
+    """Parameters of one phase of the search.
 
-    Parameters
+    Attributes
     ----------
-    instancia : Instancia
-        Problem data.
-    semente : int
-        Seed of the random number generator.
-    limite_segundos : float
-        Time budget, in seconds.
-
-    Returns
-    -------
-    ResultadoRodada
-        Best solution found and statistics of the run. The initial cost is
-        the best cost of the initial population.
+    nome : str
+        Name of the phase.
+    ate_fracao_do_tempo : float
+        The phase lasts until this fraction of the time budget.
+    tamanho_torneio : int
+        Individuals compared in each tournament.
+    taxa_imigrantes : float
+        Chance that a new individual is a random immigrant.
+    probabilidade_mutacao_ordem : float
+        Chance of swapping two customers in the order.
+    probabilidade_mutacao_favoritas : float
+        Chance of drawing new favourites for some customers.
+    janela_favoritas : int
+        New favourites come from this many best options of the customer.
+    maximo_clientes_mutados : int
+        Upper bound on the customers that get a new favourite.
     """
-    return executar_rodada(evoluir, instancia, semente, limite_segundos)
+
+    nome: str
+    ate_fracao_do_tempo: float
+    tamanho_torneio: int
+    taxa_imigrantes: float
+    probabilidade_mutacao_ordem: float
+    probabilidade_mutacao_favoritas: float
+    janela_favoritas: int
+    maximo_clientes_mutados: int
 
 
-def evoluir(
-    instancia: Instancia,
-    semente: int,
-    registro: RegistroRodada,
-    intensificar: Intensificacao | None = None,
-) -> None:
-    """Build the initial population and evolve it until the run stops.
-
-    Parameters
-    ----------
-    instancia : Instancia
-        Problem data.
-    semente : int
-        Seed of the random number generator.
-    registro : RegistroRodada
-        Run record, which keeps the best solution and stops the loop at the
-        deadline.
-    intensificar : Intensificacao | None, optional
-        Rule that receives each completed generation and the random number
-        generator, and returns the population for the next generation.
-
-    Raises
-    ------
-    FimDaRodada
-        When the time budget is over.
-    """
-    gerador_aleatorio = random.Random(semente)
-    preferencias = _calcular_preferencias(instancia)
-    ordem_prioritaria = tuple(
-        sorted(
-            range(instancia.numero_clientes),
-            key=lambda cliente: (
-                -len(instancia.conflitos[cliente]),
-                -instancia.demandas[cliente],
-                cliente,
-            ),
-        )
-    )
-
-    populacao: list[Individuo] = []
-    for tentativa in count():
-        cromossomo = _gerar_cromossomo(
-            instancia,
-            preferencias,
-            ordem_prioritaria,
-            tentativa,
-            JANELA_INICIAL_FAVORITAS,
-            gerador_aleatorio,
-        )
-        custo = avaliar_cromossomo(instancia, cromossomo, registro, inicial=True)
-        if custo is not None:
-            populacao.append(Individuo(custo, cromossomo))
-            if len(populacao) == TAMANHO_POPULACAO:
-                break
-
-    geracoes_sem_melhora = 0
-    while True:
-        fracao_consumida = registro.fracao_consumida()
-        if fracao_consumida >= 1:
-            raise FimDaRodada
-        indice_fase = _indice_fase(fracao_consumida)
-        fase = FASES[indice_fase]
-        melhor_custo_anterior = registro.melhor_custo
-
-        taxa_imigrantes = fase.taxa_imigrantes
-        ultima_fase = indice_fase == len(FASES) - 1
-        if not ultima_fase and geracoes_sem_melhora >= ESTAGNACAO_PARA_IMIGRANTES:
-            taxa_imigrantes = min(
-                TAXA_MAXIMA_IMIGRANTES, taxa_imigrantes + ACRESCIMO_IMIGRANTES
-            )
-
-        nova_populacao = [min(populacao, key=lambda individuo: individuo.custo)]
-        while len(nova_populacao) < TAMANHO_POPULACAO:
-            if gerador_aleatorio.random() < taxa_imigrantes:
-                filho = _gerar_cromossomo(
-                    instancia,
-                    preferencias,
-                    ordem_prioritaria,
-                    gerador_aleatorio.randrange(1, 4),
-                    fase.janela_favoritas,
-                    gerador_aleatorio,
-                )
-            else:
-                pai = _torneio(populacao, fase.tamanho_torneio, gerador_aleatorio)
-                mae = _torneio(populacao, fase.tamanho_torneio, gerador_aleatorio)
-                filho = _cruzar(pai, mae, gerador_aleatorio)
-                filho = _mutar(
-                    filho,
-                    preferencias,
-                    fase,
-                    geracoes_sem_melhora,
-                    gerador_aleatorio,
-                )
-            custo = avaliar_cromossomo(instancia, filho, registro)
-            if custo is not None:
-                nova_populacao.append(Individuo(custo, filho))
-        populacao = nova_populacao
-        if intensificar is not None:
-            populacao = intensificar(populacao, gerador_aleatorio)
-
-        if registro.melhor_custo == melhor_custo_anterior:
-            geracoes_sem_melhora += 1
-        else:
-            geracoes_sem_melhora = 0
+FASES = (
+    Fase("Exploração", 0.35, 2, 0.22, 0.55, 0.85, 12, 12),
+    Fase("Transição", 0.75, 3, 0.10, 0.35, 0.70, 8, 6),
+    Fase("Intensificação", 1.0, 5, 0.03, 0.20, 0.55, 4, 2),
+)
+"""Phases of the search, from exploration to intensification."""
 
 
-def _calcular_preferencias(instancia: Instancia) -> Preferencias:
-    """Sort the facilities of each customer by score and by transport cost.
-
-    Parameters
-    ----------
-    instancia : Instancia
-        Problem data.
-
-    Returns
-    -------
-    Preferencias
-        Sorted facilities of each customer; ties keep the index order.
-    """
-    ativas = np.flatnonzero(instancia.capacidades > 0)
-    custo_por_capacidade = (
-        instancia.custos_fixos[ativas] / instancia.capacidades[ativas]
-    )
-    transporte = instancia.custos_transporte[:, ativas]
-    por_nota = ativas[
-        np.argsort(transporte + custo_por_capacidade, axis=1, kind="stable")
-    ]
-    por_transporte = ativas[np.argsort(transporte, axis=1, kind="stable")]
-    return Preferencias(por_nota=por_nota, por_transporte=por_transporte)
-
-
-def _indice_fase(fracao_consumida: float) -> int:
-    """Phase that corresponds to the fraction of time already used.
-
-    Parameters
-    ----------
-    fracao_consumida : float
-        Fraction of the time budget already used.
-
-    Returns
-    -------
-    int
-        Index of the phase in ``FASES``.
-    """
-    for indice, fase in enumerate(FASES[:-1]):
-        if fracao_consumida < fase.ate_fracao_do_tempo:
-            return indice
-    return len(FASES) - 1
+# ---------------------------------------------------------------------------
+# Decoding (Algorithm 5, "Decodificação"; Figure 6b and 6c)
+# ---------------------------------------------------------------------------
 
 
 def _decodificar(instancia: Instancia, cromossomo: Cromossomo) -> Alocacao | None:
@@ -349,9 +205,10 @@ def _escolher_com_favorita(
 ) -> int:
     """Pick the facility with the lowest score, or the customer's favourite.
 
-    The score is the transport cost, plus the fixed cost per unit of capacity
-    while the facility is unused. The favourite wins when it is eligible and
-    its score minus ``BONUS_FAVORITA`` is below the best score.
+    The score from ``grasp.notas_grasp`` is the transport cost, plus the
+    fixed cost per unit of capacity while the facility is unused. The
+    favourite wins when it is eligible and its score minus ``BONUS_FAVORITA``
+    is below the best score.
 
     Parameters
     ----------
@@ -371,12 +228,7 @@ def _escolher_com_favorita(
     int
         Chosen facility.
     """
-    capacidades = instancia.capacidades[candidatas]
-    ainda_sem_uso = residual[candidatas] == capacidades
-    notas = (
-        instancia.custos_transporte[cliente, candidatas]
-        + instancia.custos_fixos[candidatas] * ainda_sem_uso / capacidades
-    )
+    notas = notas_grasp(instancia, cliente, candidatas, residual)
     posicao_melhor = int(np.argmin(notas))
     favorita = favoritas[cliente]
     if favorita != SEM_FAVORITA:
@@ -389,43 +241,34 @@ def _escolher_com_favorita(
     return int(candidatas[posicao_melhor])
 
 
-def avaliar_cromossomo(
-    instancia: Instancia,
-    cromossomo: Cromossomo,
-    registro: RegistroRodada,
-    *,
-    inicial: bool = False,
-) -> int | None:
-    """Decode a chromosome and record the cost of its solution.
+# ---------------------------------------------------------------------------
+# Initial population (Algorithm 5; Section 7, third paragraph)
+# ---------------------------------------------------------------------------
+
+
+def _calcular_preferencias(instancia: Instancia) -> Preferencias:
+    """Sort the facilities of each customer by score and by transport cost.
 
     Parameters
     ----------
     instancia : Instancia
         Problem data.
-    cromossomo : Cromossomo
-        Chromosome to evaluate.
-    registro : RegistroRodada
-        Run record.
-    inicial : bool, optional
-        Whether the chromosome belongs to the initial population. Default is
-        False.
 
     Returns
     -------
-    int | None
-        Cost of the decoded solution, or None when decoding fails.
-
-    Raises
-    ------
-    FimDaRodada
-        When the time budget is over.
+    Preferencias
+        Sorted facilities of each customer; ties keep the index order.
     """
-    alocacao = _decodificar(instancia, cromossomo)
-    if alocacao is None:
-        registro.verificar_prazo()
-        return None
-    abertas = facilidades_usadas(alocacao)
-    return registro.avaliar(instancia, alocacao, abertas, inicial=inicial)
+    ativas = np.flatnonzero(instancia.capacidades > 0)
+    custo_por_capacidade = (
+        instancia.custos_fixos[ativas] / instancia.capacidades[ativas]
+    )
+    transporte = instancia.custos_transporte[:, ativas]
+    por_nota = ativas[
+        np.argsort(transporte + custo_por_capacidade, axis=1, kind="stable")
+    ]
+    por_transporte = ativas[np.argsort(transporte, axis=1, kind="stable")]
+    return Preferencias(por_nota=por_nota, por_transporte=por_transporte)
 
 
 def _favorita_aleatoria(
@@ -518,6 +361,11 @@ def _gerar_cromossomo(
         for cliente in range(numero_clientes)
     )
     return Cromossomo(tuple(ordem), favoritas)
+
+
+# ---------------------------------------------------------------------------
+# Operators (Figure 7b and 7c)
+# ---------------------------------------------------------------------------
 
 
 def _torneio(
@@ -641,3 +489,200 @@ def _mutar(
             )
         favoritas = tuple(novas_favoritas)
     return Cromossomo(ordem, favoritas)
+
+
+# ---------------------------------------------------------------------------
+# Phases (Algorithm 5, "Fases"; Figure 7d)
+# ---------------------------------------------------------------------------
+
+
+def _indice_fase(fracao_consumida: float) -> int:
+    """Phase that corresponds to the fraction of time already used.
+
+    Parameters
+    ----------
+    fracao_consumida : float
+        Fraction of the time budget already used.
+
+    Returns
+    -------
+    int
+        Index of the phase in ``FASES``.
+    """
+    for indice, fase in enumerate(FASES[:-1]):
+        if fracao_consumida < fase.ate_fracao_do_tempo:
+            return indice
+    return len(FASES) - 1
+
+
+# ---------------------------------------------------------------------------
+# Genetic algorithm (Algorithm 5; Figure 7a)
+# ---------------------------------------------------------------------------
+
+
+def avaliar_cromossomo(
+    instancia: Instancia,
+    cromossomo: Cromossomo,
+    registro: RegistroRodada,
+    *,
+    inicial: bool = False,
+) -> int | None:
+    """Decode a chromosome and record the cost of its solution.
+
+    Parameters
+    ----------
+    instancia : Instancia
+        Problem data.
+    cromossomo : Cromossomo
+        Chromosome to evaluate.
+    registro : RegistroRodada
+        Run record.
+    inicial : bool, optional
+        Whether the chromosome belongs to the initial population. Default is
+        False.
+
+    Returns
+    -------
+    int | None
+        Cost of the decoded solution, or None when decoding fails.
+
+    Raises
+    ------
+    FimDaRodada
+        When the time budget is over.
+    """
+    alocacao = _decodificar(instancia, cromossomo)
+    if alocacao is None:
+        registro.verificar_prazo()
+        return None
+    abertas = facilidades_usadas(alocacao)
+    return registro.avaliar(instancia, alocacao, abertas, inicial=inicial)
+
+
+def evoluir(
+    instancia: Instancia,
+    semente: int,
+    registro: RegistroRodada,
+    intensificar: Intensificacao | None = None,
+) -> None:
+    """Build the initial population and evolve it until the run stops.
+
+    Parameters
+    ----------
+    instancia : Instancia
+        Problem data.
+    semente : int
+        Seed of the random number generator.
+    registro : RegistroRodada
+        Run record, which keeps the best solution and stops the loop at the
+        deadline.
+    intensificar : Intensificacao | None, optional
+        Rule that receives each completed generation and the random number
+        generator, and returns the population for the next generation.
+
+    Raises
+    ------
+    FimDaRodada
+        When the time budget is over.
+    """
+    gerador_aleatorio = random.Random(semente)
+    preferencias = _calcular_preferencias(instancia)
+    ordem_prioritaria = tuple(
+        sorted(
+            range(instancia.numero_clientes),
+            key=lambda cliente: (
+                -len(instancia.conflitos[cliente]),
+                -instancia.demandas[cliente],
+                cliente,
+            ),
+        )
+    )
+
+    populacao: list[Individuo] = []
+    for tentativa in count():
+        cromossomo = _gerar_cromossomo(
+            instancia,
+            preferencias,
+            ordem_prioritaria,
+            tentativa,
+            JANELA_INICIAL_FAVORITAS,
+            gerador_aleatorio,
+        )
+        custo = avaliar_cromossomo(instancia, cromossomo, registro, inicial=True)
+        if custo is not None:
+            populacao.append(Individuo(custo, cromossomo))
+            if len(populacao) == TAMANHO_POPULACAO:
+                break
+
+    geracoes_sem_melhora = 0
+    while True:
+        fracao_consumida = registro.fracao_consumida()
+        if fracao_consumida >= 1:
+            raise FimDaRodada
+        indice_fase = _indice_fase(fracao_consumida)
+        fase = FASES[indice_fase]
+        melhor_custo_anterior = registro.melhor_custo
+
+        taxa_imigrantes = fase.taxa_imigrantes
+        ultima_fase = indice_fase == len(FASES) - 1
+        if not ultima_fase and geracoes_sem_melhora >= ESTAGNACAO_PARA_IMIGRANTES:
+            taxa_imigrantes = min(
+                TAXA_MAXIMA_IMIGRANTES, taxa_imigrantes + ACRESCIMO_IMIGRANTES
+            )
+
+        nova_populacao = [min(populacao, key=lambda individuo: individuo.custo)]
+        while len(nova_populacao) < TAMANHO_POPULACAO:
+            if gerador_aleatorio.random() < taxa_imigrantes:
+                filho = _gerar_cromossomo(
+                    instancia,
+                    preferencias,
+                    ordem_prioritaria,
+                    gerador_aleatorio.randrange(1, 4),
+                    fase.janela_favoritas,
+                    gerador_aleatorio,
+                )
+            else:
+                pai = _torneio(populacao, fase.tamanho_torneio, gerador_aleatorio)
+                mae = _torneio(populacao, fase.tamanho_torneio, gerador_aleatorio)
+                filho = _cruzar(pai, mae, gerador_aleatorio)
+                filho = _mutar(
+                    filho,
+                    preferencias,
+                    fase,
+                    geracoes_sem_melhora,
+                    gerador_aleatorio,
+                )
+            custo = avaliar_cromossomo(instancia, filho, registro)
+            if custo is not None:
+                nova_populacao.append(Individuo(custo, filho))
+        populacao = nova_populacao
+        if intensificar is not None:
+            populacao = intensificar(populacao, gerador_aleatorio)
+
+        if registro.melhor_custo == melhor_custo_anterior:
+            geracoes_sem_melhora += 1
+        else:
+            geracoes_sem_melhora = 0
+
+
+def executar_ga(
+    instancia: Instancia, semente: int, limite_segundos: float
+) -> ResultadoRodada:
+    """Run the genetic algorithm until the time limit.
+
+    Parameters
+    ----------
+    instancia : Instancia
+        Problem data.
+    semente : int
+        Seed of the random number generator.
+    limite_segundos : float
+        Time budget, in seconds.
+
+    Returns
+    -------
+    ResultadoRodada
+        Best solution found and statistics of the run. The initial cost is
+        the best cost of the initial population.
+    """
+    return executar_rodada(evoluir, instancia, semente, limite_segundos)

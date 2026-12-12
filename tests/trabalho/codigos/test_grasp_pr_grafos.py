@@ -4,19 +4,19 @@ from itertools import combinations
 import numpy as np
 import pytest
 
+from metaheuristics.trabalho.codigos.grasp_grafos import Ligacoes
+from metaheuristics.trabalho.codigos.grasp_grafos import construir_solucao_ligacoes
+from metaheuristics.trabalho.codigos.grasp_grafos import criar_grafo_conflitos
+from metaheuristics.trabalho.codigos.grasp_grafos import fluxo_minimo
 from metaheuristics.trabalho.codigos.grasp_pr_grafos import aplicar_ligacao
 from metaheuristics.trabalho.codigos.grasp_pr_grafos import diferencas_ligacoes
 from metaheuristics.trabalho.codigos.grasp_pr_grafos import distancia_ligacoes
 from metaheuristics.trabalho.codigos.grasp_pr_grafos import executar_grasp_pr_grafos
+from metaheuristics.trabalho.codigos.path_relinking import SolucaoElite
+from metaheuristics.trabalho.codigos.path_relinking import reconectar
 from metaheuristics.trabalho.codigos.utils import Instancia
-from metaheuristics.trabalho.codigos.utils import Ligacoes
-from metaheuristics.trabalho.codigos.utils import SolucaoElite
-from metaheuristics.trabalho.codigos.utils import construir_solucao_ligacoes
-from metaheuristics.trabalho.codigos.utils import criar_grafo_conflitos
 from metaheuristics.trabalho.codigos.utils import custo_solucao
 from metaheuristics.trabalho.codigos.utils import erros_da_solucao
-from metaheuristics.trabalho.codigos.utils import reconectar
-from metaheuristics.trabalho.codigos.utils import resolver_rede_transporte
 
 OTIMO_TOY = 7932
 
@@ -64,9 +64,9 @@ def test_reconectar_ligacoes__toy_sem_conflito(instancia_toy: Instancia) -> None
 
     par = next(
         (
-            (a, b)
-            for a, b in combinations(pontas, 2)
-            if distancia_ligacoes(a.estado, b.estado) >= 2
+            (ponta_a, ponta_b)
+            for ponta_a, ponta_b in combinations(pontas, 2)
+            if distancia_ligacoes(ponta_a.estado, ponta_b.estado) >= 2
         ),
         None,
     )
@@ -79,16 +79,23 @@ def test_reconectar_ligacoes__toy_sem_conflito(instancia_toy: Instancia) -> None
 
     def avaliar(ligacoes: Ligacoes) -> int | None:
         avaliadas.append(ligacoes)
-        solucao = resolver_rede_transporte(instancia_toy, grafo, ligacoes)
+        solucao = fluxo_minimo(instancia_toy, grafo, ligacoes)
         if solucao is None:
             return None
         alocacao, abertas, custo = solucao
         assert erros_da_solucao(instancia_toy, alocacao, abertas) == []
         return custo
 
-    a, b = par
+    ponta_a, ponta_b = par
     religada = reconectar(
-        a, b, diferencas_ligacoes, aplicar_ligacao, avaliar, 20, 8, random.Random(42)
+        ponta_a,
+        ponta_b,
+        diferencas_ligacoes,
+        aplicar_ligacao,
+        avaliar,
+        20,
+        8,
+        random.Random(42),
     )
 
     assert avaliadas
