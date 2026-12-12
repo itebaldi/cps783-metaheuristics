@@ -1,35 +1,44 @@
 \begin{algorithm}[!htbp]
 \caption{GRASP e GRASP + SA}
 \label{alg:grasp-sa}
-\SetKwInput{KwRegra}{Regra de escolha}
-\SetKwInput{KwFechamento}{Fechamento ou troca}
-\KwIn{tempo limite, largura $\alpha$ da lista restrita, número de passos da busca local, temperatura relativa $\tau$ e fator de resfriamento $\beta$}
-\KwOut{melhor solução encontrada}
-\KwRegra{sorteio entre as candidatas mais baratas. O custo de uma candidata é $c_{ij}$, mais $f_j / C_j$ se ela ainda não foi usada, e entram no sorteio as que custam até $\textit{mín} + \alpha\, (\textit{máx} - \textit{mín})$}
-\KwFechamento{entre até 4 facilidades abertas sorteadas, \FuncSty{FecharOuTrocar} escolhe a de maior custo fixo por unidade enviada. Ela é fechada, se as demais cobrem a demanda total, ou trocada pela melhor de até 8 facilidades fechadas sorteadas, e os envios dela são realocados sem violar conflitos}
-$D^0 \gets$ as mesmas facilidades iniciais da gulosa (Algoritmo~\ref{alg:gulosa})\;
-\textit{melhor} $\gets$ nenhuma\;
-\While{houver tempo}{
-    \textit{disponíveis} $\gets D^0$ ou todas as facilidades, alternando a cada reinício\;
-    \textit{atual} $\gets$ \Construir{\textit{disponíveis}, ordem aleatória dos clientes}\;
-    \lIf{a construção falhou}{passa ao próximo reinício}
-    guarda \textit{atual} como \textit{melhor}, se for mais barata\;
-    $T \gets \tau \times$ custo de \textit{atual} \tcp*{temperatura inicial do SA}
-    \For{cada passo da busca local}{
-        \textit{vizinha} $\gets$ nenhuma\;
-        \lComChance{0,25}{\textit{vizinha} $\gets$ \FecharOuTrocar{\textit{atual}}}
-        \lIf{não houver \textit{vizinha}}{\textit{vizinha} $\gets$ \Vizinho{\textit{atual}} \tcp*{transferência ou troca de envios}}
-        \lIf{não houver vizinha viável}{encerra a busca local}
-        guarda \textit{vizinha} como \textit{melhor}, se for mais barata\;
-        $\Delta \gets$ custo de \textit{vizinha} $-$ custo de \textit{atual}\;
-        \uIf{for o GRASP}{
-            \lIf{$\Delta < 0$}{\textit{atual} $\gets$ \textit{vizinha}}
-        }
-        \ElseIf{for o GRASP + SA}{
-            \lIf{$\Delta \leq 0$, ou com probabilidade $e^{-\Delta / T}$}{\textit{atual} $\gets$ \textit{vizinha}}
+\Alg{\FuncSty{GRASP}($\alpha$, $P$, $\tau$, $\beta$)}{
+    $D^0 \gets$ facilidades em ordem crescente de $f_j / C_j$, até cobrir a demanda total\;
+    \textit{melhor} $\gets$ nenhuma\;
+    \For{cada reinício $r = 0, 1, 2, \dots$, enquanto houver tempo}{
+        \textit{disponíveis} $\gets D^0$ se $r$ for par, e todas as facilidades se for ímpar\;
+        \textit{atual} $\gets$ \ConstruirComRCL{\textit{disponíveis}, clientes em ordem aleatória, $\alpha$}\;
+        \lIf{a construção falhou}{passa ao próximo reinício}
+        guarda \textit{atual} como \textit{melhor}, se for mais barata\;
+        $T \gets \tau \times$ custo de \textit{atual} \tcp*{temperatura inicial}
+        \For{até $P$ passos}{
+            \textit{vizinha} $\gets$ \textit{atual} após um movimento de vizinhança viável: fechar ou trocar uma facilidade, ou transferir ou trocar envios\;
+            \lIf{nenhum movimento for viável}{encerra a busca local}
+            guarda \textit{vizinha} como \textit{melhor}, se for mais barata\;
+            \lIf{\Aceita{custo de \textit{vizinha} $-$ custo de \textit{atual}, $T$}}{\textit{atual} $\gets$ \textit{vizinha}}
             $T \gets \beta\, T$ \tcp*{resfria}
         }
     }
+    \Return{\textit{melhor}}
 }
-\Return{\textit{melhor}}
+\BlankLine
+\Fn{\ConstruirComRCL{\textit{disponíveis}, \textit{ordem}, $\alpha$}}{
+    $x_{ij} \gets 0$ para todo $i$ e $j$; \textit{livre}$_j \gets C_j$ nas facilidades disponíveis e $0$ nas demais\;
+    \ForEach{cliente $i$, na \textit{ordem}}{
+        \textit{falta} $\gets d_i$\;
+        \While{\textit{falta} $> 0$}{
+            \textit{candidatas} $\gets$ facilidades com capacidade livre e sem cliente em conflito com $i$\;
+            \lIf{não houver candidatas}{\Return{falha}}
+            \textit{nota}$_j \gets c_{ij}$, mais $f_j / C_j$ se $j$ ainda não foi usada, para cada candidata $j$\;
+            \textit{RCL} $\gets$ candidatas com \textit{nota}$_j \leq \textit{mín} + \alpha\, (\textit{máx} - \textit{mín})$\;
+            $j \gets$ uma facilidade sorteada da \textit{RCL}\;
+            envia $q \gets \min(\textit{falta}, \textit{livre}_j)$ unidades de $j$ para $i$ e desconta $q$ de \textit{falta} e de \textit{livre}$_j$\;
+        }
+    }
+    \Return{$(x, y)$, com $y_j = 1$ só nas facilidades que enviaram algo}
+}
+\BlankLine
+\Fn{\Aceita{$\Delta$, $T$}}{
+    \lIf{for o GRASP}{\Return{$\Delta < 0$}}
+    \Return{$\Delta \leq 0$ ou $u < e^{-\Delta / T}$, com $u$ sorteado em $[0, 1)$} \tcp*{GRASP + SA}
+}
 \end{algorithm}

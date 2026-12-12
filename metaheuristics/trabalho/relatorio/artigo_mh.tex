@@ -33,15 +33,18 @@
 \SetFuncArgSty{textnormal}
 \SetCommentSty{textit}
 \SetKwComment{tcp}{$\triangleright$\ }{}
-% Procedimentos citados nos pseudocódigos de algorithms/
-\SetKwFunction{Construir}{Construir}
-\SetKwFunction{Vizinho}{Vizinho}
-\SetKwFunction{FecharOuTrocar}{FecharOuTrocar}
+% Cada pseudocódigo de algorithms/ tem um bloco "algoritmo" e as suas funções.
+\SetKwProg{Alg}{algoritmo}{}{fim}
+\SetKwProg{Fn}{função}{}{fim}
+\SetKwFunction{ConstruirGulosa}{ConstruirGulosa}
+\SetKwFunction{ConstruirComRCL}{ConstruirComRCL}
+\SetKwFunction{Aceita}{Aceita}
+\SetKwFunction{AmpliarLigacoes}{AmpliarLigações}
+\SetKwFunction{FluxoMinimo}{FluxoMínimo}
 \SetKwFunction{Decodificar}{Decodificar}
 \SetKwFunction{Torneio}{Torneio}
 \SetKwFunction{Cruzar}{Cruzar}
 \SetKwFunction{Mutar}{Mutar}
-\SetKwFunction{FluxoMinimo}{FluxoMínimo}
 % "com chance de p faça ... senão ...", usado no GA
 \SetKwIF{ComChance}{SenaoSeChance}{SenaoChance}{com chance de}{faça}{senão se}{senão}{fim}
 
@@ -202,15 +205,13 @@ A Tabela~\ref{tab:comparacao_metodos} sintetiza as diferentes representações e
     \end{tabularx}
 \end{table}
 
-Os seis métodos compartilham um procedimento de construção de soluções, apresentado no Algoritmo~\ref{alg:construcao}. A construção percorre os clientes em uma ordem predefinida, selecionando facilidades com capacidade disponível e sem incompatibilidades com os clientes já atendidos. A cada alocação, são atualizadas a demanda restante do cliente e a capacidade disponível da facilidade. Os métodos diferenciam-se pela ordem de atendimento dos clientes e pelo critério de seleção das facilidades.
-
-\input{algorithms/construcao.tex}
+Os seis métodos constroem soluções da mesma forma. A construção percorre os clientes em uma ordem predefinida, selecionando facilidades com capacidade disponível e sem incompatibilidades com os clientes já atendidos. A cada alocação, são atualizadas a demanda restante do cliente e a capacidade disponível da facilidade. Os métodos diferenciam-se pela ordem de atendimento dos clientes e pelo critério de seleção das facilidades, e por isso cada pseudocódigo traz a sua própria função de construção.
 
 \FloatBarrier
 \subsection{Heurística Gulosa com Reinícios}
 \label{subsec:heuristica_gulosa}
 
-A heurística gulosa utiliza o procedimento de construção do Algoritmo~\ref{alg:construcao}. No primeiro terço do tempo, ficam disponíveis apenas as facilidades com menor razão entre custo fixo e capacidade ($f_j/C_j$), até que a capacidade acumulada seja suficiente para atender à demanda total; depois, todas as facilidades ficam disponíveis.
+Na heurística gulosa, no primeiro terço do tempo, ficam disponíveis apenas as facilidades com menor razão entre custo fixo e capacidade ($f_j/C_j$), até que a capacidade acumulada seja suficiente para atender à demanda total; depois, todas as facilidades ficam disponíveis.
 
 Na primeira tentativa, os clientes são ordenados de acordo com o número de incompatibilidades e, em caso de empate, pela maior demanda. A seleção das facilidades considera o menor custo unitário de transporte entre as candidatas viáveis. Nas tentativas seguintes, são introduzidas perturbações aleatórias nos custos de transporte e na ordem de atendimento dos clientes, permitindo a construção de diferentes soluções.
 
@@ -256,7 +257,7 @@ O Algoritmo~\ref{alg:grasp-sa} apresenta a estrutura compartilhada pelos dois m�
 
 O Algoritmo Genético \citep{holland1992genetic} utiliza uma abordagem populacional na qual cada indivíduo, ou cromossomo, tem duas partes: a ordem de atendimento dos clientes e, para cada cliente, uma facilidade favorita, que pode não existir. Essa representação indireta não codifica as quantidades transportadas, que são decididas na decodificação. Para o mesmo problema, \citet{maia2023metaheuristic} propõem um algoritmo evolutivo com codificação por permutação.
 
-A decodificação utiliza o procedimento de construção do Algoritmo~\ref{alg:construcao}, com todas as facilidades disponíveis e os clientes na ordem do cromossomo. Cada facilidade candidata recebe a mesma nota da construção do GRASP, o custo de transporte $c_{ij}$ mais $f_j/C_j$ enquanto a facilidade não foi usada, e vence a de menor nota. A favorita, se for candidata, vence quando sua nota menos um bônus de 4 fica abaixo da menor nota; assim, ela só desvia a escolha gulosa quando a diferença entre as notas é pequena. A Figura~\ref{fig:ga-cromossomo} exemplifica esse processo com a ordem C1, C4, C3, C2 e apenas C3 com favorita, F2. C3 não pode usar F1, que já atende C1; entre as demais, a menor nota é a de F3, já usada (12), mas F2 vence por ser a favorita, pois $15 - 4 = 11 < 12$. C3 é então atendido inteiramente por F2, e a solução tem custo 241, o ótimo do exemplo. Sem a favorita, C3 dividiria a demanda entre F3 e F2, e o custo seria 243, o da solução de onde parte a busca local da Figura~\ref{fig:busca-local}.
+A decodificação, função \textsc{Decodificar} do Algoritmo~\ref{alg:ga}, segue a mesma construção dos demais métodos, com todas as facilidades disponíveis e os clientes na ordem do cromossomo. Cada facilidade candidata recebe a mesma nota da construção do GRASP, o custo de transporte $c_{ij}$ mais $f_j/C_j$ enquanto a facilidade não foi usada, e vence a de menor nota. A favorita, se for candidata, vence quando sua nota menos um bônus de 4 fica abaixo da menor nota; assim, ela só desvia a escolha gulosa quando a diferença entre as notas é pequena. A Figura~\ref{fig:ga-cromossomo} exemplifica esse processo com a ordem C1, C4, C3, C2 e apenas C3 com favorita, F2. C3 não pode usar F1, que já atende C1; entre as demais, a menor nota é a de F3, já usada (12), mas F2 vence por ser a favorita, pois $15 - 4 = 11 < 12$. C3 é então atendido inteiramente por F2, e a solução tem custo 241, o ótimo do exemplo. Sem a favorita, C3 dividiria a demanda entre F3 e F2, e o custo seria 243, o da solução de onde parte a busca local da Figura~\ref{fig:busca-local}.
 
 \input{diagrams/ga_cromossomo.tex}
 

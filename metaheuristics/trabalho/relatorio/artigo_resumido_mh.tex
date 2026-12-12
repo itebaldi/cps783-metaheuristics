@@ -15,7 +15,7 @@
 % O modelo usa \flushbottom, que estica os espaços verticais quando sobra
 % espaço numa página antes de uma seção; aqui a sobra fica no pé da página.
 \raggedbottom
-% Texto do Algoritmo 4 no lugar da referência à figura da rede, que o resumido não tem.
+% Texto do Algoritmo 3 no lugar da referência à figura da rede, que o resumido não tem.
 \newcommand{\RedeFluxoAlg}{a rede de fluxo da configuração}
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}
@@ -40,15 +40,18 @@
 \SetFuncArgSty{textnormal}
 \SetCommentSty{textit}
 \SetKwComment{tcp}{$\triangleright$\ }{}
-% Procedimentos citados nos pseudocódigos de algorithms/
-\SetKwFunction{Construir}{Construir}
-\SetKwFunction{Vizinho}{Vizinho}
-\SetKwFunction{FecharOuTrocar}{FecharOuTrocar}
+% Cada pseudocódigo de algorithms/ tem um bloco "algoritmo" e as suas funções.
+\SetKwProg{Alg}{algoritmo}{}{fim}
+\SetKwProg{Fn}{função}{}{fim}
+\SetKwFunction{ConstruirGulosa}{ConstruirGulosa}
+\SetKwFunction{ConstruirComRCL}{ConstruirComRCL}
+\SetKwFunction{Aceita}{Aceita}
+\SetKwFunction{AmpliarLigacoes}{AmpliarLigações}
+\SetKwFunction{FluxoMinimo}{FluxoMínimo}
 \SetKwFunction{Decodificar}{Decodificar}
 \SetKwFunction{Torneio}{Torneio}
 \SetKwFunction{Cruzar}{Cruzar}
 \SetKwFunction{Mutar}{Mutar}
-\SetKwFunction{FluxoMinimo}{FluxoMínimo}
 % "com chance de p faça ... senão ...", usado no GA
 \SetKwIF{ComChance}{SenaoSeChance}{SenaoChance}{com chance de}{faça}{senão se}{senão}{fim}
 
@@ -135,9 +138,7 @@ O HiGHS \citep{huangfu2018parallelizing} é um resolvedor de código aberto de p
 \section{Heurística Construtiva}
 \label{sec:construtiva}
 
-Todos os métodos usam o procedimento de construção do Algoritmo~\ref{alg:construcao}, que percorre os clientes numa ordem predefinida e envia a demanda de cada um a facilidades com capacidade livre que não atendem nenhum cliente em conflito com ele. Os métodos diferem pela ordem dos clientes e pela regra de escolha das facilidades. Como os movimentos de busca local e o fluxo de custo mínimo também respeitam essas condições, todas as soluções registradas são viáveis.
-
-\input{algorithms/construcao.tex}
+Todos os métodos constroem soluções da mesma forma: percorrem os clientes numa ordem predefinida e enviam a demanda de cada um a facilidades com capacidade livre que não atendem nenhum cliente em conflito com ele. Os métodos diferem pela ordem dos clientes e pela regra de escolha das facilidades, e por isso cada pseudocódigo traz a sua própria função de construção. Como os movimentos de busca local e o fluxo de custo mínimo também respeitam essas condições, todas as soluções registradas são viáveis.
 
 A heurística gulosa com reinícios (Algoritmo~\ref{alg:gulosa}) foi elaborada pelo grupo a partir do critério guloso de menor custo de transporte. Na primeira tentativa, os clientes são ordenados pelo número de incompatibilidades, com desempate pela maior demanda, e cada envio vai para a candidata de menor custo de transporte. Nas tentativas seguintes, a ordem dos clientes passa a ser aleatória ou, a cada três tentativas, por maior demanda com desempate aleatório, e soma-se a cada custo de transporte um ruído sorteado uniformemente entre 0 e 30. No primeiro terço do tempo, só ficam disponíveis as facilidades de menor razão $f_j/C_j$, até que a capacidade acumulada cubra a demanda total, e depois todas ficam disponíveis. As tentativas se repetem até o limite de tempo, e a solução viável de menor custo é guardada.
 
@@ -208,7 +209,7 @@ A busca local de cada reinício tem 80 passos. A cada passo, ela sorteia uma fac
 
 \input{algorithms/ga.tex}
 
-No Algoritmo Genético \citep{holland1992genetic}, cada cromossomo tem duas partes, a ordem de atendimento dos clientes e, para cada cliente, uma facilidade favorita, que pode não existir. Para o mesmo problema, \citet{maia2023metaheuristic} usam uma codificação por permutação. As quantidades não fazem parte do cromossomo e são decididas na decodificação, que aplica a construção do Algoritmo~\ref{alg:construcao} na ordem do cromossomo, com a nota do GRASP. Vence a candidata de menor nota, a não ser que a nota da favorita menos um bônus de 4 fique abaixo dela, e cada envio vai até a capacidade livre da escolhida.
+No Algoritmo Genético \citep{holland1992genetic}, cada cromossomo tem duas partes, a ordem de atendimento dos clientes e, para cada cliente, uma facilidade favorita, que pode não existir. Para o mesmo problema, \citet{maia2023metaheuristic} usam uma codificação por permutação. As quantidades não fazem parte do cromossomo e são decididas na decodificação, que aplica a mesma construção dos demais métodos na ordem do cromossomo (função \textsc{Decodificar} do Algoritmo~\ref{alg:ga}), com a nota do GRASP. Vence a candidata de menor nota, a não ser que a nota da favorita menos um bônus de 4 fique abaixo dela, e cada envio vai até a capacidade livre da escolhida.
 
 A Figura~\ref{fig:ga-cromossomo} mostra um cromossomo do exemplo no painel (a), a regra da decodificação no painel (b), os passos da decodificação no painel (c) e a solução obtida no painel (d). No terceiro passo, C3 não pode usar F1, que já atende C1, e a menor nota é a de F3, já usada, mas a favorita F2 vence, porque 15 menos o bônus de 4 fica abaixo de 12. No último passo, F2 envia a C2 a sua última unidade livre, e F1 envia as outras duas. A solução custa 241, o ótimo do exemplo, contra 243 sem a favorita.
 

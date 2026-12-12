@@ -1,7 +1,7 @@
 """GRASP and GRASP with simulated annealing on the allocation matrix.
 
 Article: Section 6.1 (subsec:grasp_sa), "GRASP e GRASP com Simulated
-Annealing", Algorithm 3 (alg:grasp-sa) and Figure 2 (fig:grasp-sa).
+Annealing", Algorithm 2 (alg:grasp-sa) and Figure 2 (fig:grasp-sa).
 
 Each restart builds an allocation from a restricted candidate list,
 alternating between the facilities opened by the fixed-cost-to-capacity
@@ -12,13 +12,15 @@ proportional to the starting cost.
 
 Correspondence with the article
 -------------------------------
-- Under "Regra de escolha" (Algorithm 3, Figure 2a), ``notas_grasp`` adds
+- In "ConstruirComRCL" (Algorithm 2, Figure 2a), ``notas_grasp`` adds
   f_j/C_j to c_ij while the facility is unused. ``_escolher_da_lista_restrita`` uses
   min + α(max − min) with ``ALPHA_CONSTRUCAO``.
-  ``construir_solucao_grasp`` calls "Construir" with a shuffled order.
-- ``_propor_transferencia_ou_troca`` tries transfers or swaps for
-  "Vizinho" (Figure 2b) up to ``MAXIMO_TENTATIVAS_TRANSFERENCIA`` times.
-- ``fechar_ou_trocar`` implements "FecharOuTrocar" (Figure 2b) through
+  ``construir_solucao_grasp`` runs ``construir_alocacao`` with a shuffled
+  order.
+- The "movimento de vizinhança" of Algorithm 2 (Figure 2b) comes from the
+  functions below. ``_propor_transferencia_ou_troca`` tries transfers or
+  swaps up to ``MAXIMO_TENTATIVAS_TRANSFERENCIA`` times.
+- ``fechar_ou_trocar`` closes or replaces a facility (Figure 2b) through
   ``_escolher_reposicao`` and the "reparo guloso" in
   ``_reparar_fechamento``, returning a ``Reparo``. The move uses
   ``PROBABILIDADE_FECHAMENTO`` (0.25), ``AMOSTRA_ORIGENS`` (4) and
@@ -26,11 +28,12 @@ Correspondence with the article
 - For a local search step, ``_vizinho_matricial`` tries a closure or replacement
   first with probability 0.25 and otherwise tries a transfer or swap first.
   ``PASSOS_BUSCA_LOCAL`` limits each search to 120 steps.
-- In the acceptance rule (Figure 2c), ``FATOR_TEMPERATURA_INICIAL`` sets
-  τ (5% of the initial cost), ``FATOR_RESFRIAMENTO`` sets β (0.97), and
-  ``TEMPERATURA_MINIMA`` ends cooling. ``aceita_metropolis`` uses e^(−Δ/T).
-- ``_buscar`` implements "se for o GRASP" and "se for o GRASP + SA"
-  through ``usar_sa``. Entry points are ``executar_grasp`` and
+- In "Aceita" and the cooling (Algorithm 2, Figure 2c),
+  ``FATOR_TEMPERATURA_INICIAL`` sets τ (5% of the initial cost),
+  ``FATOR_RESFRIAMENTO`` sets β (0.97), and ``TEMPERATURA_MINIMA`` ends
+  cooling. ``aceita_metropolis`` uses e^(−Δ/T).
+- ``_buscar`` implements Algorithm 2, and ``usar_sa`` picks the branch of
+  "Aceita" ("se for o GRASP" or GRASP + SA). Entry points are ``executar_grasp`` and
   ``executar_grasp_sa``.
 """
 
@@ -70,7 +73,7 @@ AMOSTRA_DESTINOS = 8
 """Sample of 8 closed facilities when choosing a replacement."""
 
 PASSOS_BUSCA_LOCAL = 120
-"""Maximum of 120 neighbours drawn per restart (Algorithm 3)."""
+"""Maximum of 120 neighbours drawn per restart (Algorithm 2)."""
 
 FATOR_TEMPERATURA_INICIAL = 0.05
 """Initial temperature factor τ = 0.05 of the starting cost."""
@@ -105,7 +108,7 @@ class Reparo:
 
 
 # ---------------------------------------------------------------------------
-# Restricted candidate list (Algorithm 3, "Regra de escolha"; Figure 2a)
+# Restricted candidate list (Algorithm 2, "ConstruirComRCL"; Figure 2a)
 # ---------------------------------------------------------------------------
 
 
@@ -224,7 +227,7 @@ def construir_solucao_grasp(
 
 
 # ---------------------------------------------------------------------------
-# Transfer and swap (Algorithm 3, "Vizinho"; Figure 2b)
+# Transfer and swap (Algorithm 2, "movimento de vizinhança"; Figure 2b)
 # ---------------------------------------------------------------------------
 
 
@@ -308,7 +311,7 @@ def _propor_transferencia_ou_troca(
 
 
 # ---------------------------------------------------------------------------
-# Close or replace a facility ("FecharOuTrocar"; Figure 2b)
+# Close or replace a facility (Algorithm 2, "movimento de vizinhança"; Figure 2b)
 # ---------------------------------------------------------------------------
 
 
@@ -528,7 +531,7 @@ def _reparar_fechamento(
 
 
 # ---------------------------------------------------------------------------
-# Neighbour of a local search step (Algorithm 3)
+# Neighbour of a local search step (Algorithm 2)
 # ---------------------------------------------------------------------------
 
 
@@ -577,7 +580,7 @@ def _vizinho_matricial(
 
 
 # ---------------------------------------------------------------------------
-# Acceptance (Algorithm 3; Figure 2c)
+# Acceptance (Algorithm 2, "Aceita"; Figure 2c)
 # ---------------------------------------------------------------------------
 
 
@@ -609,7 +612,7 @@ def aceita_metropolis(
 
 
 # ---------------------------------------------------------------------------
-# GRASP and GRASP + SA (Algorithm 3)
+# GRASP and GRASP + SA (Algorithm 2)
 # ---------------------------------------------------------------------------
 
 

@@ -1,23 +1,31 @@
 \begin{algorithm}[!htbp]
 \caption{Gulosa com reinícios}
 \label{alg:gulosa}
-\SetKwInput{KwRegra}{Regra de escolha}
-\KwIn{tempo limite}
-\KwOut{melhor solução encontrada}
-\KwRegra{a candidata de menor custo de transporte $c_{ij}$ somado a um ruído sorteado entre 0 e 30 (sem ruído na primeira tentativa); no empate, a de maior capacidade livre}
-$D^0 \gets$ facilidades em ordem crescente de custo fixo por unidade de capacidade, $f_j / C_j$, até cobrir a demanda total\;
-\textit{melhor} $\gets$ nenhuma\;
-\While{houver tempo}{
-    \textit{disponíveis} $\gets D^0$ no primeiro terço do tempo, e todas as facilidades depois\;
-    \uIf{for a primeira tentativa}{
-        \textit{ordem} $\gets$ clientes com mais conflitos primeiro e, no empate, os de maior demanda\;
+\Alg{\FuncSty{Gulosa}()}{
+    $D^0 \gets$ facilidades em ordem crescente de $f_j / C_j$, até cobrir a demanda total\;
+    \textit{melhor} $\gets$ nenhuma\;
+    \For{cada tentativa $t = 0, 1, 2, \dots$, enquanto houver tempo}{
+        \textit{disponíveis} $\gets D^0$ no primeiro terço do tempo, e todas as facilidades depois\;
+        \lIf{$t = 0$}{\textit{ordem} $\gets$ mais conflitos primeiro e, no empate, maior demanda}
+        \lElseIf{$t$ for múltiplo de 3}{\textit{ordem} $\gets$ maior demanda primeiro}
+        \lElse{\textit{ordem} $\gets$ aleatória}
+        \textit{solução} $\gets$ \ConstruirGulosa{\textit{disponíveis}, \textit{ordem}, $t > 0$}\;
+        \lIf{a construção não falhou}{guarda \textit{solução} como \textit{melhor}, se for mais barata}
     }
-    \uElseIf{a tentativa for múltipla de 3}{
-        \textit{ordem} $\gets$ clientes de maior demanda primeiro, com desempate aleatório\;
-    }
-    \lElse{\textit{ordem} $\gets$ clientes em ordem aleatória}
-    \textit{solução} $\gets$ \Construir{\textit{disponíveis}, \textit{ordem}} \tcp*{Algoritmo~\ref{alg:construcao}}
-    \lIf{a construção não falhou}{guarda \textit{solução} como \textit{melhor}, se for mais barata}
+    \Return{\textit{melhor}}
 }
-\Return{\textit{melhor}}
+\BlankLine
+\Fn{\ConstruirGulosa{\textit{disponíveis}, \textit{ordem}, \textit{com ruído}}}{
+    $x_{ij} \gets 0$ para todo $i$ e $j$; \textit{livre}$_j \gets C_j$ nas facilidades disponíveis e $0$ nas demais\;
+    \ForEach{cliente $i$, na \textit{ordem}}{
+        \textit{falta} $\gets d_i$\;
+        \While{\textit{falta} $> 0$}{
+            \textit{candidatas} $\gets$ facilidades com capacidade livre e sem cliente em conflito com $i$\;
+            \lIf{não houver candidatas}{\Return{falha}}
+            $j \gets$ a candidata de menor $c_{ij}$, mais um ruído entre 0 e 30 se \textit{com ruído}\;
+            envia $q \gets \min(\textit{falta}, \textit{livre}_j)$ unidades de $j$ para $i$ e desconta $q$ de \textit{falta} e de \textit{livre}$_j$\;
+        }
+    }
+    \Return{$(x, y)$, com $y_j = 1$ só nas facilidades que enviaram algo}
+}
 \end{algorithm}

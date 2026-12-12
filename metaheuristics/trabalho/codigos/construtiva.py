@@ -1,8 +1,7 @@
 """Shared construction and multi-start greedy heuristic.
 
 Article: Section 5 (sec:construtiva), "Heurística Construtiva",
-Algorithms 1 (alg:construcao) and 2 (alg:gulosa), and
-Figure 1 (fig:construcao-gulosa-grasp).
+Algorithm 1 (alg:gulosa) and Figure 1 (fig:construcao-gulosa-grasp).
 
 The construction serves each customer in order, letting the method choose
 among the eligible facilities. The greedy heuristic first uses a priority
@@ -11,17 +10,19 @@ to the choice of facility at each restart.
 
 Correspondence with the article
 -------------------------------
-- ``construir_alocacao`` implements "Construir" (Algorithm 1). It takes an
-  ``EscolhaFacilidade``, the choice rule supplied by the method.
+- ``construir_alocacao`` implements the loop shared by "ConstruirGulosa"
+  (Algorithm 1), "ConstruirComRCL" (Algorithm 2) and "Decodificar"
+  (Algorithm 4). It takes an ``EscolhaFacilidade``, the line that picks the
+  facility j in each of them.
 - ``facilidades_abertas_por_razao`` opens the initial facilities D⁰
-  (Algorithm 2) in increasing f_j/C_j order until capacity covers demand.
-- ``_escolher_menor_transporte`` makes the first choice without noise
-  under "Regra de escolha" (Algorithm 2, Figure 1).
-  ``_escolher_com_ruido`` adds noise between 0 and ``RUIDO_MAXIMO`` (30).
-- In Algorithm 2, ``_buscar`` sets the priority order by
+  (Algorithm 1) in increasing f_j/C_j order until capacity covers demand.
+- In "ConstruirGulosa" (Algorithm 1, Figure 1), ``_escolher_menor_transporte``
+  makes the first choice without noise. ``_escolher_com_ruido`` adds noise
+  between 0 and ``RUIDO_MAXIMO`` (30).
+- In Algorithm 1, ``_buscar`` sets the priority order by
   conflicts and then demand. ``_ordem_aleatoria`` sorts by demand with random
   ties every third restart and otherwise shuffles the customers.
-- The multi-start greedy heuristic (Algorithm 2) runs through ``_buscar``
+- The multi-start greedy heuristic (Algorithm 1) runs through ``_buscar``
   and ``executar_gulosa``. It uses ``FRACAO_ABERTURA_MINIMA`` for
   "no primeiro terço do tempo".
 """
@@ -56,7 +57,7 @@ EscolhaFacilidade = Callable[[int, VetorInteiro, VetorInteiro], int]
 
 
 # ---------------------------------------------------------------------------
-# Construction used by every method (Algorithm 1)
+# Construction loop shared by every method (Algorithms 1, 2 and 4)
 # ---------------------------------------------------------------------------
 
 
@@ -113,7 +114,7 @@ def construir_alocacao(
 
 
 # ---------------------------------------------------------------------------
-# Initial facilities D⁰ (Algorithm 2)
+# Initial facilities D⁰ (Algorithm 1)
 # ---------------------------------------------------------------------------
 
 
@@ -161,7 +162,7 @@ def facilidades_abertas_por_razao(instancia: Instancia) -> VetorInteiro:
 
 
 # ---------------------------------------------------------------------------
-# Choice rule of the greedy heuristic (Algorithm 2, "Regra de escolha"; Figure 1)
+# Choice rule of the greedy heuristic (Algorithm 1, "ConstruirGulosa"; Figure 1)
 # ---------------------------------------------------------------------------
 
 
@@ -239,7 +240,7 @@ def _escolher_com_ruido(
 
 
 # ---------------------------------------------------------------------------
-# Customer order (Algorithm 2)
+# Customer order (Algorithm 1)
 # ---------------------------------------------------------------------------
 
 
@@ -279,7 +280,7 @@ def _ordem_aleatoria(
 
 
 # ---------------------------------------------------------------------------
-# Multi-start greedy heuristic (Algorithm 2)
+# Multi-start greedy heuristic (Algorithm 1)
 # ---------------------------------------------------------------------------
 
 

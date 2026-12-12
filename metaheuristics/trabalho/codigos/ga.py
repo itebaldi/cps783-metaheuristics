@@ -1,7 +1,7 @@
 """Genetic algorithm (GA) with a greedy decoder and three search phases.
 
 Article: Section 7 (sec:populacional), "Metaheurística Populacional",
-Algorithm 5 (alg:ga) and Figures 6 (fig:ga-cromossomo) and 7
+Algorithm 4 (alg:ga) and Figures 6 (fig:ga-cromossomo) and 7
 (fig:ga-operadores).
 
 A chromosome specifies the order of the customers and their favourite
@@ -15,9 +15,10 @@ Correspondence with the article
 - ``Cromossomo`` encodes the order and favourites (Figure 6a).
   ``Individuo`` pairs it with its decoded cost, and ``SEM_FAVORITA``
   marks a customer without a favourite.
-- For "Decodificação" (Figure 6b and 6c), ``_decodificar`` calls "Construir"
-  with all facilities and the chromosome's order. ``_escolher_com_favorita``
-  uses ``grasp.notas_grasp`` and ``BONUS_FAVORITA`` (b = 4).
+- ``_decodificar`` implements "Decodificar" (Figure 6b and 6c), running
+  ``construir_alocacao`` with all facilities and the chromosome's order.
+  ``_escolher_com_favorita`` uses ``grasp.notas_grasp`` and
+  ``BONUS_FAVORITA`` (b = 4).
 - For the initial population (Section 7), ``_calcular_preferencias`` builds
   ``Preferencias``. ``_favorita_aleatoria`` and ``_gerar_cromossomo``
   use ``JANELA_INICIAL_FAVORITAS`` (12) and
@@ -25,7 +26,7 @@ Correspondence with the article
   ``TAMANHO_POPULACAO`` individuals (N = 32).
 - Among the operators (Figure 7b and 7c), ``_torneio`` implements "Torneio",
   ``_cruzar`` implements "Cruzar", and ``_mutar`` implements "Mutar".
-- For "Fases" (Figure 7d), ``_indice_fase`` selects a ``Fase`` from ``FASES``.
+- For the current phase (Figure 7d), ``_indice_fase`` selects a ``Fase`` from ``FASES``.
 - In the genetic algorithm (Figure 7a), ``avaliar_cromossomo`` discards incomplete
   solutions. ``evoluir`` and ``executar_ga`` implement elitism and immigrants.
   ``ESTAGNACAO_PARA_IMIGRANTES`` (25), ``ACRESCIMO_IMIGRANTES`` (8 percentage
@@ -168,7 +169,7 @@ FASES = (
 
 
 # ---------------------------------------------------------------------------
-# Decoding (Algorithm 5, "Decodificação"; Figure 6b and 6c)
+# Decoding (Algorithm 4, "Decodificar"; Figure 6b and 6c)
 # ---------------------------------------------------------------------------
 
 
@@ -242,7 +243,7 @@ def _escolher_com_favorita(
 
 
 # ---------------------------------------------------------------------------
-# Initial population (Algorithm 5; Section 7, third paragraph)
+# Initial population (Algorithm 4; Section 7, third paragraph)
 # ---------------------------------------------------------------------------
 
 
@@ -492,7 +493,7 @@ def _mutar(
 
 
 # ---------------------------------------------------------------------------
-# Phases (Algorithm 5, "Fases"; Figure 7d)
+# Phases (Algorithm 4; Figure 7d)
 # ---------------------------------------------------------------------------
 
 
@@ -516,7 +517,7 @@ def _indice_fase(fracao_consumida: float) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Genetic algorithm (Algorithm 5; Figure 7a)
+# Genetic algorithm (Algorithm 4; Figure 7a)
 # ---------------------------------------------------------------------------
 
 

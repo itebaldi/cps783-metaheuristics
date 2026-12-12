@@ -16,9 +16,10 @@ Correspondence with the article
   ``custos_fixos``, ``custos_transporte`` and ``pares_conflitantes``.
   ``ler_instancia``, ``_validar_instancia`` and the ``_extrair_*`` helpers
   read and validate the data.
-- ``facilidades_usadas`` sets y_j as in the last line of
-  Algorithm 1. ``custo_solucao`` computes the objective and
-  ``erros_da_solucao`` checks the four feasibility conditions.
+- ``facilidades_usadas`` sets y_j as in the last line of each
+  construction function (Algorithms 1, 2 and 4). ``custo_solucao``
+  computes the objective and ``erros_da_solucao`` checks the four
+  feasibility conditions.
 - ``FimDaRodada``, ``ResultadoRodada``, ``RegistroRodada``,
   ``Busca`` and ``executar_rodada`` implement seeded, time-limited runs.
   BIni and Best are recorded as ``melhor_custo_inicial`` and

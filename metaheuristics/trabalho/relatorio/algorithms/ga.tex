@@ -1,29 +1,39 @@
 \begin{algorithm}[!htbp]
 \caption{Algoritmo genético}
 \label{alg:ga}
-\SetKwInput{KwCromossomo}{Cromossomo}
-\SetKwInput{KwDecodificacao}{Decodificação}
-\SetKwInput{KwFases}{Fases}
-\KwIn{tempo limite, tamanho da população $N$, bônus $b$ da favorita e parâmetros de cada fase}
-\KwOut{melhor solução encontrada}
-\KwCromossomo{a ordem de atendimento dos clientes e, para cada cliente, uma facilidade favorita ou nenhuma}
-\KwDecodificacao{\FuncSty{Construir} (Algoritmo~\ref{alg:construcao}) com todas as facilidades, a ordem do cromossomo e a regra ``a candidata de menor nota, $c_{ij}$ mais $f_j/C_j$ se ela ainda não foi usada; a favorita, se for candidata, vence quando sua nota menos $b$ for menor''. Cromossomos que não geram uma solução completa são descartados}
-\KwFases{exploração até 35\% do tempo, transição até 75\% e intensificação até o fim; cada fase fixa o tamanho $k$ do torneio, a taxa de imigrantes, as chances de mutação e a janela de sorteio das favoritas}
-\textit{população} $\gets N$ cromossomos que geram soluções completas: o primeiro com os clientes de mais conflitos primeiro e sem favoritas, e os demais com ordem aleatória ou por conflitos e favoritas sorteadas\;
-\While{houver tempo}{
-    lê a fase pela fração do tempo já usada\;
-    \tcp{com 25 gerações ou mais sem melhora, fora da última fase, a taxa de imigrantes da fase sobe 8 pontos, até 30\%}
-    \textit{nova} $\gets$ o melhor indivíduo de \textit{população} \tcp*{elitismo}
-    \While{\textit{nova} tiver menos de $N$ indivíduos}{
-        \eComChance{a taxa de imigrantes da fase}{
-            \textit{filho} $\gets$ um cromossomo novo, com favoritas na janela da fase \tcp*{imigrante}
-        }{
-            \textit{pai}$_1 \gets$ \Torneio{\textit{população}, $k$};\quad \textit{pai}$_2 \gets$ \Torneio{\textit{população}, $k$}\;
-            \textit{filho} $\gets$ \Mutar{\Cruzar{\textit{pai}$_1$, \textit{pai}$_2$}} \tcp*{Figura~\ref{fig:ga-operadores}}
+\Alg{\FuncSty{AlgoritmoGenético}($N$, $b$)}{
+    \textit{população} $\gets N$ cromossomos (\textit{ordem}, \textit{favorita}) iniciais cuja decodificação não falha\;
+    \While{houver tempo}{
+        lê da fase atual o tamanho $k$ do torneio, a taxa de imigrantes e as chances de mutação\;
+        \tcp{25 gerações sem melhora, fora da última fase: $+8$ pontos de imigrantes, até 30\%}
+        \textit{nova} $\gets$ o melhor indivíduo de \textit{população} \tcp*{elitismo}
+        \While{\textit{nova} tiver menos de $N$ indivíduos}{
+            \eComChance{a taxa de imigrantes}{
+                \textit{filho} $\gets$ um cromossomo novo, como os iniciais \tcp*{imigrante}
+            }{
+                \textit{pai}$_1 \gets$ \Torneio{\textit{população}, $k$};\quad \textit{pai}$_2 \gets$ \Torneio{\textit{população}, $k$}\;
+                \textit{filho} $\gets$ \Mutar{\Cruzar{\textit{pai}$_1$, \textit{pai}$_2$}} \tcp*{Figura~\ref{fig:ga-operadores}}
+            }
+            \lIf{\Decodificar{\textit{filho}, $b$} não falhar}{acrescenta \textit{filho} a \textit{nova}}
         }
-        \lIf{\textit{filho} gerar uma solução completa}{acrescenta \textit{filho} a \textit{nova}}
+        \textit{população} $\gets$ \textit{nova}\;
     }
-    \textit{população} $\gets$ \textit{nova}\;
+    \Return{a solução mais barata obtida por \FuncSty{Decodificar}}
 }
-\Return{\textit{melhor}}
+\BlankLine
+\Fn{\Decodificar{(\textit{ordem}, \textit{favorita}), $b$}}{
+    $x_{ij} \gets 0$ para todo $i$ e $j$; \textit{livre}$_j \gets C_j$ em todas as facilidades\;
+    \ForEach{cliente $i$, na \textit{ordem}}{
+        \textit{falta} $\gets d_i$\;
+        \While{\textit{falta} $> 0$}{
+            \textit{candidatas} $\gets$ facilidades com capacidade livre e sem cliente em conflito com $i$\;
+            \lIf{não houver candidatas}{\Return{falha}}
+            \textit{nota}$_j \gets c_{ij}$, mais $f_j / C_j$ se $j$ ainda não foi usada, para cada candidata $j$\;
+            $j \gets$ a candidata de menor nota\;
+            \lIf{$h = \textit{favorita}_i$ for candidata e $\textit{nota}_h - b < \textit{nota}_j$}{$j \gets h$}
+            envia $q \gets \min(\textit{falta}, \textit{livre}_j)$ unidades de $j$ para $i$ e desconta $q$ de \textit{falta} e de \textit{livre}$_j$\;
+        }
+    }
+    \Return{$(x, y)$, com $y_j = 1$ só nas facilidades que enviaram algo}
+}
 \end{algorithm}

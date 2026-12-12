@@ -1,7 +1,7 @@
 """GRASP with graphs, with and without simulated annealing.
 
 Article: Section 6.2 (subsec:grasp_sa_grafos), "GRASP com Grafos, com e
-sem Simulated Annealing", Algorithm 4 (alg:grasp-sa-grafos) and
+sem Simulated Annealing", Algorithm 3 (alg:grasp-sa-grafos) and
 Figure 4 (fig:grasp-grafos).
 
 Each facility has a conflict-free set of customers it may serve. The local
@@ -10,23 +10,24 @@ improvements or applying the Metropolis criterion with simulated annealing.
 
 Correspondence with the article
 -------------------------------
-- ``Ligacoes`` represents the "Configuração" A with one A_j per facility.
+- ``Ligacoes`` represents the configuration A, with one A_j per facility.
   ``criar_grafo_conflitos`` builds G_c from Section 3.
-- For "Avaliação" (Figure 4), ``fluxo_minimo`` implements "FluxoMinimo"
+- ``fluxo_minimo`` implements "FluxoMínimo" (Algorithm 3, Figure 4)
   through ``network_simplex``.
-- For the initial links (Figure 4a and 4b), ``_ArcosCandidatos`` and
+- For the initial links and "AmpliarLigações" (Figure 4a and 4b),
+  ``_ArcosCandidatos`` and
   ``_construir_ligacoes`` use ``ALPHA_ARCOS`` ("com o mesmo α" as
   ``grasp.ALPHA_CONSTRUCAO``). ``construir_solucao_ligacoes`` builds
   and evaluates the links as a ``SolucaoLigacoes``.
 - Among the moves on A_j (Figure 4c), ``_propor_ligacoes`` closes a facility with
   probability 1/5, removes a link with 1/5 and adds a link with 3/5.
-- For "Fechamento ou troca", ``_reparar_ligacoes`` updates the links after
-  ``grasp.fechar_ou_trocar``.
+- When the "movimento de vizinhança" closes or replaces a facility,
+  ``_reparar_ligacoes`` updates the links after ``grasp.fechar_ou_trocar``.
 - In local search (Figure 4d and 4e), ``_vizinho_ligacoes`` and
   ``busca_local_ligacoes`` use ``PASSOS_BUSCA_LOCAL`` (80) and
   ``TEMPERATURA_INICIAL`` (T₀ = 100), with β and the acceptance criterion
   from ``grasp``.
-- ``_buscar`` uses ``usar_sa`` for both variants of Algorithm 4.
+- ``_buscar`` uses ``usar_sa`` for both variants of Algorithm 3.
   Entry points are ``executar_grasp_grafos`` and ``executar_grasp_sa_grafos``.
 """
 
@@ -59,7 +60,7 @@ ALPHA_ARCOS = ALPHA_CONSTRUCAO
 """Width α of the restricted list of new links; the same α as Section 6.1."""
 
 PASSOS_BUSCA_LOCAL = 80
-"""Maximum of 80 neighbours drawn per restart (Algorithm 4)."""
+"""Maximum of 80 neighbours drawn per restart (Algorithm 3)."""
 
 TEMPERATURA_INICIAL = 100.0
 """Initial temperature T₀ = 100 for every annealing."""
@@ -178,7 +179,7 @@ class SolucaoLigacoes:
 
 
 # ---------------------------------------------------------------------------
-# Links and conflict graph (Algorithm 4, "Configuração")
+# Links and conflict graph (Algorithm 3)
 # ---------------------------------------------------------------------------
 
 
@@ -202,7 +203,7 @@ def criar_grafo_conflitos(instancia: Instancia) -> nx.Graph:
 
 
 # ---------------------------------------------------------------------------
-# Min-cost flow (Algorithm 4, "Avaliação"; Figure 4)
+# Min-cost flow (Algorithm 3, "FluxoMínimo"; Figure 4)
 # ---------------------------------------------------------------------------
 
 
@@ -302,7 +303,7 @@ def fluxo_minimo(
 
 
 # ---------------------------------------------------------------------------
-# Initial links (Algorithm 4; Figure 4a and 4b)
+# Initial links (Algorithm 3, "AmpliarLigações"; Figure 4a and 4b)
 # ---------------------------------------------------------------------------
 
 
@@ -415,7 +416,7 @@ def construir_solucao_ligacoes(
 
 
 # ---------------------------------------------------------------------------
-# Moves on A_j (Algorithm 4; Figure 4c)
+# Moves on A_j (Algorithm 3; Figure 4c)
 # ---------------------------------------------------------------------------
 
 
@@ -474,7 +475,7 @@ def _propor_ligacoes(
 
 
 # ---------------------------------------------------------------------------
-# Close or replace on the links (Algorithm 4, "Fechamento ou troca")
+# Close or replace on the links (Algorithm 3, "movimento de vizinhança")
 # ---------------------------------------------------------------------------
 
 
@@ -518,7 +519,7 @@ def _reparar_ligacoes(
 
 
 # ---------------------------------------------------------------------------
-# Neighbour and local search (Algorithm 4; Figure 4d and 4e)
+# Neighbour and local search (Algorithm 3; Figure 4d and 4e)
 # ---------------------------------------------------------------------------
 
 
@@ -653,7 +654,7 @@ def busca_local_ligacoes(
 
 
 # ---------------------------------------------------------------------------
-# GRASP with graphs, with and without SA (Algorithm 4)
+# GRASP with graphs, with and without SA (Algorithm 3)
 # ---------------------------------------------------------------------------
 
 
