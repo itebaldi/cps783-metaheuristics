@@ -16,12 +16,11 @@ import numpy as np
 from metaheuristics.trabalho.codigos.utils import Instancia
 from metaheuristics.trabalho.codigos.utils import RegistroRodada
 from metaheuristics.trabalho.codigos.utils import ResultadoRodada
-from metaheuristics.trabalho.codigos.utils import construir_ligacoes_grasp
+from metaheuristics.trabalho.codigos.utils import busca_local_ligacoes
+from metaheuristics.trabalho.codigos.utils import construir_solucao_ligacoes
 from metaheuristics.trabalho.codigos.utils import criar_grafo_conflitos
 from metaheuristics.trabalho.codigos.utils import executar_rodada
 from metaheuristics.trabalho.codigos.utils import facilidades_abertas_por_razao
-from metaheuristics.trabalho.codigos.utils import resolver_rede_transporte
-from metaheuristics.trabalho.codigos.utils import vizinho_ligacoes
 
 PASSOS_BUSCA_LOCAL = 80
 """Neighbours drawn in the local search of each restart."""
@@ -70,43 +69,24 @@ def _buscar(instancia: Instancia, semente: int, registro: RegistroRodada) -> Non
     for reinicio in count():
         registro.verificar_prazo()
         disponiveis = abertas_pela_razao if reinicio % 2 == 0 else todas
-        ligacoes = construir_ligacoes_grasp(
+        solucao = construir_solucao_ligacoes(
             instancia,
             grafo_conflitos,
             disponiveis,
             clientes_com_demanda,
             gerador_aleatorio,
         )
-        if ligacoes is None:
-            continue
-        solucao = resolver_rede_transporte(instancia, grafo_conflitos, ligacoes)
         if solucao is None:
             continue
-        alocacao, abertas, custo_atual = solucao
-        registro.registrar(custo_atual, alocacao, abertas, inicial=True)
-
-        for _passo in range(PASSOS_BUSCA_LOCAL):
-            if not clientes_com_demanda:
-                break
-            novas_ligacoes = vizinho_ligacoes(
-                instancia,
-                grafo_conflitos,
-                ligacoes,
-                alocacao,
-                abertas,
-                clientes_com_demanda,
-                gerador_aleatorio,
-            )
-            if novas_ligacoes is None:
-                continue
-            vizinho = resolver_rede_transporte(
-                instancia, grafo_conflitos, novas_ligacoes
-            )
-            if vizinho is None:
-                continue
-            alocacao_vizinha, abertas_vizinhas, custo_vizinho = vizinho
-            registro.registrar(custo_vizinho, alocacao_vizinha, abertas_vizinhas)
-            if custo_vizinho < custo_atual:
-                ligacoes = novas_ligacoes
-                alocacao, abertas = alocacao_vizinha, abertas_vizinhas
-                custo_atual = custo_vizinho
+        registro.registrar(
+            solucao.custo, solucao.alocacao, solucao.abertas, inicial=True
+        )
+        busca_local_ligacoes(
+            instancia,
+            grafo_conflitos,
+            solucao,
+            clientes_com_demanda,
+            PASSOS_BUSCA_LOCAL,
+            gerador_aleatorio,
+            registro,
+        )

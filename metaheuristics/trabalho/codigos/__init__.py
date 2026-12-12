@@ -9,7 +9,9 @@ with a seed and a time limit:
 - ``grasp_grafos.executar_grasp_grafos``: GRASP with graphs and min-cost flow;
 - ``grasp_sa_grafos.executar_grasp_sa_grafos``: the same with simulated
   annealing;
-- ``ga.executar_ga``: genetic algorithm.
+- ``grasp_pr_grafos.executar_grasp_pr_grafos``: GRASP with graphs and path relinking;
+- ``ga.executar_ga``: genetic algorithm;
+- ``ga_pr.executar_ga_pr``: genetic algorithm with path relinking.
 
 The building blocks shared by these methods are in ``utils``.
 """

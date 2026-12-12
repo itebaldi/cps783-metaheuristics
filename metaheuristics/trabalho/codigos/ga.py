@@ -11,6 +11,7 @@ the parameters move from exploration to intensification.
 """
 
 import random
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
 from itertools import count
@@ -119,6 +120,10 @@ class Individuo(NamedTuple):
     cromossomo: Cromossomo
 
 
+Intensificacao = Callable[[list[Individuo], random.Random], list[Individuo]]
+"""Optional rule that refines a completed generation using the run's generator."""
+
+
 @dataclass(frozen=True, eq=False)
 class Preferencias:
     """Facilities of each customer sorted from best to worst.
@@ -158,10 +163,15 @@ def executar_ga(
         Best solution found and statistics of the run. The initial cost is
         the best cost of the initial population.
     """
-    return executar_rodada(_buscar, instancia, semente, limite_segundos)
+    return executar_rodada(evoluir, instancia, semente, limite_segundos)
 
 
-def _buscar(instancia: Instancia, semente: int, registro: RegistroRodada) -> None:
+def evoluir(
+    instancia: Instancia,
+    semente: int,
+    registro: RegistroRodada,
+    intensificar: Intensificacao | None = None,
+) -> None:
     """Build the initial population and evolve it until the run stops.
 
     Parameters
@@ -173,6 +183,9 @@ def _buscar(instancia: Instancia, semente: int, registro: RegistroRodada) -> Non
     registro : RegistroRodada
         Run record, which keeps the best solution and stops the loop at the
         deadline.
+    intensificar : Intensificacao | None, optional
+        Rule that receives each completed generation and the random number
+        generator, and returns the population for the next generation.
 
     Raises
     ------
@@ -202,7 +215,7 @@ def _buscar(instancia: Instancia, semente: int, registro: RegistroRodada) -> Non
             JANELA_INICIAL_FAVORITAS,
             gerador_aleatorio,
         )
-        custo = _avaliar(instancia, cromossomo, registro, inicial=True)
+        custo = avaliar_cromossomo(instancia, cromossomo, registro, inicial=True)
         if custo is not None:
             populacao.append(Individuo(custo, cromossomo))
             if len(populacao) == TAMANHO_POPULACAO:
@@ -246,10 +259,12 @@ def _buscar(instancia: Instancia, semente: int, registro: RegistroRodada) -> Non
                     geracoes_sem_melhora,
                     gerador_aleatorio,
                 )
-            custo = _avaliar(instancia, filho, registro)
+            custo = avaliar_cromossomo(instancia, filho, registro)
             if custo is not None:
                 nova_populacao.append(Individuo(custo, filho))
         populacao = nova_populacao
+        if intensificar is not None:
+            populacao = intensificar(populacao, gerador_aleatorio)
 
         if registro.melhor_custo == melhor_custo_anterior:
             geracoes_sem_melhora += 1
@@ -374,7 +389,7 @@ def _escolher_com_favorita(
     return int(candidatas[posicao_melhor])
 
 
-def _avaliar(
+def avaliar_cromossomo(
     instancia: Instancia,
     cromossomo: Cromossomo,
     registro: RegistroRodada,
