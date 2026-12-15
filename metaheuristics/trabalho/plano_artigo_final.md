@@ -180,6 +180,8 @@ Depois, a pedido ("se a Luciana não comentou, não coloque"), saiu o HiGHS do a
 
 Revisão geral, a pedido. Referências cruzadas: todas as figuras, tabelas e algoritmos são citados, todas as `\ref` têm rótulo, as sete referências do .bib usadas estão citadas e cada "Seção X" aponta para a seção certa. Três correções: (1) a 8.4 dizia que o GA + PR "obteve o menor Gap" na I_1000, mas o menor é o do GRASP + SA (0,18%) e o maior, o do GA (7,59%); o texto agora diz que o GA tem o maior Gap, embora com custo maior; (2) a Introdução dizia que as incompatibilidades eram "representadas por ligações no grafo de conflitos", e agora diz que o grafo de conflitos as representa e as ligações representam a solução; (3) a Tabela 3 usava "fechamento ou troca", e passou a "fechamento ou substituição", como no texto. Conferidos com os dados: as três últimas posições (GRASP, GRASP + SA e gulosa) em todas as instâncias, as razões de avaliações (4,5 a 7,2 e 1,4 a 1,7) e o StdV máximo de 1,2%.
 
+A 8.3 ganhou um parágrafo sobre o GA antigo (Versões 0 a 2: lista de preferência com ruído, primeira facilidade disponível, população 60, parâmetros fixos) e sua troca na Versão 3. A história das versões do GRASP e do GA fica toda na 8.3, e não no fim das Seções 5 e 6 como no resumido.
+
 Pendências: o número de processos do lote PR (não citado no texto); os parâmetros do GRASP matricial no código da V3.
 
 ## Passos de execução
