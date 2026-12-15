@@ -1,0 +1,29 @@
+% Algoritmo 1 do artigo final da Luciana (Metaheuristica_artigoFINAL.pdf), com
+% o conjunto de candidatas chamado J_i, como no texto.
+\begin{algorithm}[!htbp]
+\caption{Heurística construtiva gulosa aleatorizada}
+\label{alg:construcao}
+\KwIn{Instância, ordem dos clientes, facilidades disponíveis e parâmetro $\alpha$}
+\KwOut{Solução construída ou falha na construção}
+Inicializar a alocação $x_{ij}$ com zero\;
+Inicializar a capacidade residual de cada facilidade\;
+Inicializar os conjuntos de clientes incompatíveis por facilidade\;
+\ForEach{cliente $i$ na ordem definida}{
+    $d_i^{\text{res}} \gets d_i$\;
+    \While{$d_i^{\text{res}} > 0$}{
+        Construir o conjunto $J_i$ de facilidades candidatas\;
+        \If{$J_i = \emptyset$}{
+            \KwRet{falha na construção}\;
+        }
+        Calcular o custo incremental $\rho_{ij}$ para cada $j \in J_i$\;
+        Construir a lista restrita de candidatos $\mathit{RCL}_i = \{\, j \in J_i : \rho_{ij} \leq \rho_{\min} + \alpha\, (\rho_{\max} - \rho_{\min}) \,\}$\;
+        Selecionar aleatoriamente uma facilidade $j \in \mathit{RCL}_i$\;
+        $q \gets \min\{d_i^{\text{res}}, r_j\}$\;
+        $x_{ij} \gets x_{ij} + q$\;
+        $d_i^{\text{res}} \gets d_i^{\text{res}} - q$\;
+        $r_j \gets r_j - q$\;
+        Atualizar os clientes incompatíveis impedidos de utilizar $j$\;
+    }
+}
+\KwRet{$x$ e o vetor de facilidades abertas}\;
+\end{algorithm}

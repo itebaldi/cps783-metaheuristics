@@ -490,7 +490,7 @@ class RegistroRodada:
         """
         return (perf_counter() - self.inicio) / (self.prazo - self.inicio)
 
-    def verificar_prazo(self) -> None:
+    def verificar_tempo_limite(self) -> None:
         """Stop the run if the deadline has passed.
 
         Raises
@@ -532,7 +532,7 @@ class RegistroRodada:
         FimDaRodada
             When the time budget is over; the solution is then discarded.
         """
-        self.verificar_prazo()
+        self.verificar_tempo_limite()
         self.avaliacoes += 1
         if inicial and (
             self.melhor_custo_inicial is None or custo < self.melhor_custo_inicial

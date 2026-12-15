@@ -1,0 +1,38 @@
+% Algoritmo 3 do artigo final da Luciana (Metaheuristica_artigoFINAL.pdf). A
+% atualização da lista elite sai do bloco da intensificação, como no código:
+% ela ocorre a cada geração, e a reconexão, a cada 20.
+\begin{algorithm}[!htbp]
+\caption{Algoritmo Genético com decodificação construtiva}
+\label{alg:ga}
+\KwIn{Instância, semente aleatória e limite de tempo}
+\KwOut{Melhor solução encontrada}
+Calcular as listas de facilidades preferenciais de cada cliente\;
+Gerar cromossomos para a população inicial\;
+Decodificar os cromossomos utilizando a heurística construtiva\;
+Descartar os cromossomos inviáveis\;
+\While{não atingir o limite de tempo}{
+    Preservar o melhor indivíduo da população corrente\;
+    \While{a nova população não estiver completa}{
+        \eIf{for selecionado um imigrante}{
+            Gerar um novo cromossomo aleatório\;
+        }{
+            Selecionar dois pais por torneio\;
+            Aplicar o cruzamento sobre a ordem dos clientes e as preferências\;
+            Aplicar mutação na ordem dos clientes e nas preferências\;
+        }
+        Decodificar o cromossomo\;
+        \If{a solução decodificada for viável}{
+            Avaliar seu custo e inserir o indivíduo na nova população\;
+        }
+    }
+    Substituir a população corrente pela nova população\;
+    Atualizar a lista elite\;
+    \If{for o momento de aplicar intensificação}{
+        Aplicar o \textit{path-relinking} entre o melhor indivíduo e uma solução guia\;
+        Inserir o indivíduo religado se ele for viável e melhorar o pior indivíduo\;
+    }
+    Atualizar o melhor indivíduo encontrado\;
+    Ajustar os parâmetros conforme a fase da busca e a estagnação\;
+}
+\KwRet{melhor solução encontrada}\;
+\end{algorithm}

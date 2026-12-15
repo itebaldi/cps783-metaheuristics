@@ -681,7 +681,7 @@ def _buscar(
     todas = np.ones(instancia.numero_facilidades, dtype=int)
 
     for reinicio in count():
-        registro.verificar_prazo()
+        registro.verificar_tempo_limite()
         disponiveis = abertas_pela_razao if reinicio % 2 == 0 else todas
         solucao = construir_solucao_ligacoes(
             instancia,

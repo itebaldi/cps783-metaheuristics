@@ -65,7 +65,7 @@ def construir_alocacao(
     instancia: Instancia,
     disponiveis: VetorInteiro,
     ordem_clientes: Iterable[int],
-    escolher_facilidade: EscolhaFacilidade,
+    escolher_facilidade_fn: EscolhaFacilidade,
 ) -> Alocacao | None:
     """Serve the customers one by one, in the given order.
 
@@ -104,7 +104,7 @@ def construir_alocacao(
             candidatas = np.flatnonzero((residual > 0) & ~bloqueadas[cliente])
             if candidatas.size == 0:
                 return None
-            facilidade = escolher_facilidade(cliente, candidatas, residual)
+            facilidade = escolher_facilidade_fn(cliente, candidatas, residual)
             quantidade = min(demanda_restante, int(residual[facilidade]))
             alocacao[cliente, facilidade] += quantidade
             residual[facilidade] -= quantidade
@@ -312,7 +312,7 @@ def _buscar(instancia: Instancia, semente: int, registro: RegistroRodada) -> Non
     )
 
     for tentativa in count():
-        registro.verificar_prazo()
+        registro.verificar_tempo_limite()
         disponiveis = (
             abertas_pela_razao if perf_counter() < fim_abertura_minima else todas
         )

@@ -1,12 +1,24 @@
 """Genetic algorithm with mixed path relinking on chromosomes.
 
+Final article: Section 7.2, "Path-relinking aplicado ao Algoritmo Genético",
+Algorithm 3 (Appendix A).
+
 At regular intervals, the best individual is relinked with a guide from
 the elite pool, which considers the three best distinct chromosomes in each
 generation. Moves copy favourite facilities or swap customer positions.
 The usual greedy decoder evaluates the intermediate chromosomes. A distinct
 result can enter the population if it improves on the worst individual.
 
-This extension of ``ga`` (Section 7, sec:populacional) is outside the article.
+Correspondence with the article
+-------------------------------
+- ``diferencas_cromossomos`` and ``distancia_cromossomos`` compare the
+  favourites (ϕ) and customer order (π). ``aplicar_movimento`` copies a
+  favourite or swaps two customers to match a position in the guide.
+- ``_Reconexao`` offers up to ``CANDIDATOS_ELITE`` (3) distinct individuals
+  per generation and relinks every ``INTERVALO_RECONEXAO`` (20) generations.
+  It uses ``ga.avaliar_cromossomo`` to evaluate intermediate chromosomes.
+- ``_buscar`` passes the intensification hook to ``ga.evoluir``.
+  ``executar_ga_pr`` runs the genetic algorithm with this hook.
 """
 
 import random
@@ -45,6 +57,11 @@ AMOSTRA_RECONEXAO = 8
 
 MovimentoCromossomo = tuple[str, int]
 """A favourite by customer index, or a position in the customer order."""
+
+
+# ---------------------------------------------------------------------------
+# Chromosome representation and moves (Section 7.2)
+# ---------------------------------------------------------------------------
 
 
 def diferencas_cromossomos(
@@ -128,6 +145,11 @@ def distancia_cromossomos(primeiro: Cromossomo, segundo: Cromossomo) -> int:
         Number of differing attributes.
     """
     return len(diferencas_cromossomos(primeiro, segundo))
+
+
+# ---------------------------------------------------------------------------
+# Generation intensification (Section 7.2, Algorithm 3)
+# ---------------------------------------------------------------------------
 
 
 class _Reconexao:

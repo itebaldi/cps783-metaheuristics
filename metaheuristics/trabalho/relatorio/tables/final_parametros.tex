@@ -1,0 +1,51 @@
+% Parâmetros da versão final (V3 e lote com path-relinking), conferidos em
+% servidor/Test_Instance_MultiF/Trabalho_MH_MultiF_PR.py e tables/parametros.tex.
+\begin{table}[!htbp]
+\centering
+\caption{Parâmetros dos oito métodos. Nos parâmetros do GA que mudam com a fase, os três valores são os da exploração, da transição e da intensificação.}
+\label{tab:parametros}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}Xll@{}}
+\toprule
+Parâmetro & Valor & Métodos \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Construção}} \\
+Ruído somado aos custos de transporte & $U[0, 30]$ & Gulosa \\
+Fração do tempo só com as facilidades de menor $f_j/C_j$ & 1/3 & Gulosa \\
+Largura da lista restrita ($\alpha$), na construção e nas ligações & 0,05 & GRASP (todos) \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Busca local}} \\
+Passos por reinício ($P$) & 120 & GRASP, GRASP + SA \\
+ & 80 & GRASP com grafos (todos) \\
+Tentativas para gerar um vizinho viável & 30 & GRASP, GRASP + SA \\
+Chance de tentar o fechamento ou substituição & 0,25 & GRASP (todos) \\
+Facilidades sorteadas no fechamento ou substituição (abertas / fechadas) & 4 / 8 & GRASP (todos) \\
+Chance de incluir / retirar um cliente / esvaziar $A_j$ & 3/5 / 1/5 / 1/5 & GRASP com grafos (todos) \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Simulated Annealing}} \\
+Temperatura inicial & $\tau = 0{,}05$ do custo & GRASP + SA \\
+ & $T_0 = 100$ & GRASP + SA com grafos \\
+Fator de resfriamento ($\beta$) & 0,97 & GRASP + SA (ambos) \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Algoritmo Genético}} \\
+Tamanho da população ($N$) & 32 & GA, GA + PR \\
+Bônus da favorita ($b$) & 4 & GA, GA + PR \\
+Favoritas iniciais: janela / chance de usar a ordem por $\rho_{ij}$ & 12 / 0,75 & GA, GA + PR \\
+Gerações sem melhora / acréscimo / taxa máxima de imigrantes & 25 / 8 p.p. / 0,30 & GA, GA + PR \\
+Fim das fases (fração do tempo) & 0,35 / 0,75 / 1 & GA, GA + PR \\
+Tamanho do torneio ($k$) & 2 / 3 / 5 & GA, GA + PR \\
+Taxa de imigrantes & 0,22 / 0,10 / 0,03 & GA, GA + PR \\
+Chance de mutar a ordem & 0,55 / 0,35 / 0,20 & GA, GA + PR \\
+Chance de mutar as favoritas & 0,85 / 0,70 / 0,55 & GA, GA + PR \\
+Janela de sorteio das favoritas & 12 / 8 / 4 & GA, GA + PR \\
+Máximo de clientes com favorita mutada & 12 / 6 / 2 & GA, GA + PR \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Path-relinking}} \\
+Tamanho da lista elite & 10 & GRASP + PR com grafos, GA + PR \\
+Distância mínima (elite e guia) & 2 & GRASP + PR com grafos, GA + PR \\
+Passos por trajetória / movimentos sorteados por passo & 20 / 8 & GRASP + PR com grafos, GA + PR \\
+Intervalo entre reconexões & 20 gerações & GA + PR \\
+Indivíduos oferecidos à elite por geração & 3 & GA + PR \\
+\bottomrule
+\end{tabularx}
+\end{table}

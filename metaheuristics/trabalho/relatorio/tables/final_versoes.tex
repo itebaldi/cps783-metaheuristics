@@ -1,0 +1,18 @@
+% Versões do experimento, a partir da Tabela tab:versoes de artigo_mh.tex, com o lote de PR.
+\begin{table}[!htbp]
+\centering
+\caption{Versões do experimento.}
+\label{tab:versoes}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lXlcr@{}}
+\toprule
+Versão & Principal mudança & Instâncias & Métodos & Rodadas \\
+\midrule
+0 & Primeira implementação, no Google Colab, com parada após 400 avaliações viáveis & \textit{toy} & 5 & 50 \\
+1 & Parada por tempo, com limite de $|J|$ segundos, e execução no servidor & \textit{toy}, I\_50 a I\_1000 & 5 & 700 \\
+2 & Custo incremental com $f_j/C_j$ e $\alpha = 0{,}05$ na lista restrita; temperatura inicial do GRASP + SA proporcional ao custo & \textit{toy}, I\_50 a I\_1000 & 5 & 700 \\
+3 & Fechamento ou troca de facilidade, GRASP com grafos sem SA e novo GA, com favoritas e três fases & \textit{toy}, I\_50 a I\_1000 & 6 & 840 \\
+PR & \textit{Path-relinking} no GRASP com grafos e no GA, num código reimplementado & \textit{toy}, I\_50 a I\_1000 & 2 & 280 \\
+\bottomrule
+\end{tabularx}
+\end{table}

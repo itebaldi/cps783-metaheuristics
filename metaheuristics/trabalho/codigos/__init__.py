@@ -1,7 +1,7 @@
 """Heuristics for the CFLP with conflicting customers, indexed by article section.
 
-Article section and module
---------------------------
+Sections in ``relatorio/artigo_resumido_mh.tex``
+-----------------------------------------------
 3   Definição do Problema — ``utils``
     ``Instancia``, ``ler_instancia``, ``custo_solucao``, ``erros_da_solucao``
 5   Heurística Construtiva — ``construtiva``
@@ -14,6 +14,13 @@ Article section and module
     ``executar_ga``
 8.1 Instâncias e Protocolo — ``utils``
     ``executar_rodada``, ``RegistroRodada``
-9   Path relinking (future work) — ``path_relinking`` engine shared by
-    ``grasp_pr_grafos.executar_grasp_pr_grafos`` and ``ga_pr.executar_ga_pr``
+
+Sections in ``Metaheuristica_artigoFINAL.pdf``
+---------------------------------------------
+7   Path-Relinking — ``path_relinking``
+    ``SolucaoElite``, ``atualizar_elite``, ``sortear_guia``, ``reconectar``
+7.1 Path-relinking aplicado ao GRASP — ``grasp_pr_grafos``
+    ``executar_grasp_pr_grafos``
+7.2 Path-relinking aplicado ao Algoritmo Genético — ``ga_pr``
+    ``executar_ga_pr``
 """

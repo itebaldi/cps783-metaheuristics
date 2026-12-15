@@ -1,6 +1,19 @@
-"""Mixed path relinking engine shared by ``grasp_pr_grafos`` and ``ga_pr``.
+"""Mixed path relinking shared by ``grasp_pr_grafos`` and ``ga_pr``.
 
-The article lists path relinking as future work in Section 9.
+Final article: Section 7, "Path-Relinking", and Algorithm 4 (Appendix A).
+
+The elite pool keeps distinct states. A guide is drawn with probability
+proportional to its distance from the current state. The search alternates
+between the two ends of the path and keeps the best feasible intermediate.
+
+Correspondence with the article
+-------------------------------
+- ``SolucaoElite`` stores a state and its cost. ``atualizar_elite`` maintains
+  the quality and diversity of the "lista elite".
+- ``sortear_guia`` draws the "solução guia" with a minimum distance of
+  ``DISTANCIA_MINIMA_GUIA`` (2).
+- ``reconectar`` implements Algorithm 4. The two methods pass the limits of
+  20 steps per path and eight sampled moves per step.
 """
 
 import random
@@ -30,6 +43,113 @@ class SolucaoElite(Generic[Estado]):
 
     estado: Estado
     custo: int
+
+
+# ---------------------------------------------------------------------------
+# Elite pool (Section 7)
+# ---------------------------------------------------------------------------
+
+
+def atualizar_elite(
+    elite: list[SolucaoElite[Estado]],
+    candidata: SolucaoElite[Estado],
+    distancia: Callable[[Estado, Estado], int],
+    tamanho: int,
+    diferenca_minima: int,
+) -> bool:
+    """Offer a distinct solution to the elite pool, changing it in place.
+
+    A full pool accepts a candidate that beats its best solution, or one
+    that beats its worst and meets the distance threshold for every member.
+    Among the members that cost more than the candidate, the closest one
+    leaves. Ties are broken in favour of removing the more expensive one.
+
+    Parameters
+    ----------
+    elite : list of SolucaoElite[Estado]
+        Current pool.
+    candidata : SolucaoElite[Estado]
+        Solution offered to the pool.
+    distancia : callable
+        Number of differing attributes between two states.
+    tamanho : int
+        Positive capacity of the pool.
+    diferenca_minima : int
+        Minimum distance required for a candidate that does not beat the best.
+
+    Returns
+    -------
+    bool
+        Whether the candidate entered the pool.
+    """
+    distancias = [distancia(candidata.estado, outra.estado) for outra in elite]
+    if 0 in distancias:
+        return False
+    if len(elite) < tamanho:
+        elite.append(candidata)
+        return True
+
+    supera_melhor = candidata.custo < min(outra.custo for outra in elite)
+    diferente = (
+        candidata.custo < max(outra.custo for outra in elite)
+        and min(distancias) >= diferenca_minima
+    )
+    if not (supera_melhor or diferente):
+        return False
+
+    mais_caras = (
+        indice for indice, outra in enumerate(elite) if outra.custo > candidata.custo
+    )
+    sai = min(
+        mais_caras, key=lambda indice: (distancias[indice], -elite[indice].custo)
+    )
+    elite[sai] = candidata
+    return True
+
+
+# ---------------------------------------------------------------------------
+# Guide selection (Section 7)
+# ---------------------------------------------------------------------------
+
+
+def sortear_guia(
+    elite: list[SolucaoElite[Estado]],
+    estado: Estado,
+    distancia: Callable[[Estado, Estado], int],
+    gerador_aleatorio: random.Random,
+) -> SolucaoElite[Estado] | None:
+    """Draw an elite guide with probability proportional to its distance.
+
+    Parameters
+    ----------
+    elite : list of SolucaoElite[Estado]
+        Current pool.
+    estado : Estado
+        State to be relinked with the guide.
+    distancia : callable
+        Number of differing attributes between two states.
+    gerador_aleatorio : random.Random
+        Random number generator.
+
+    Returns
+    -------
+    SolucaoElite[Estado] | None
+        Guide that differs on at least two attributes, if available.
+    """
+    candidatas = [
+        (outra, diferenca)
+        for outra in elite
+        if (diferenca := distancia(estado, outra.estado)) >= DISTANCIA_MINIMA_GUIA
+    ]
+    if not candidatas:
+        return None
+    solucoes, pesos = zip(*candidatas)
+    return gerador_aleatorio.choices(solucoes, weights=pesos)[0]
+
+
+# ---------------------------------------------------------------------------
+# Mixed path relinking (Section 7, Algorithm 4)
+# ---------------------------------------------------------------------------
 
 
 def reconectar(
@@ -103,95 +223,3 @@ def reconectar(
             caminho = melhor_opcao
         lado = 1 - lado
     return caminho
-
-
-def atualizar_elite(
-    elite: list[SolucaoElite[Estado]],
-    candidata: SolucaoElite[Estado],
-    distancia: Callable[[Estado, Estado], int],
-    tamanho: int,
-    diferenca_minima: int,
-) -> bool:
-    """Offer a distinct solution to the elite pool, changing it in place.
-
-    A full pool accepts a candidate that beats its best solution, or one
-    that beats its worst and meets the distance threshold for every member.
-    Among the members that cost more than the candidate, the closest one
-    leaves. Ties are broken in favour of removing the more expensive one.
-
-    Parameters
-    ----------
-    elite : list of SolucaoElite[Estado]
-        Current pool.
-    candidata : SolucaoElite[Estado]
-        Solution offered to the pool.
-    distancia : callable
-        Number of differing attributes between two states.
-    tamanho : int
-        Positive capacity of the pool.
-    diferenca_minima : int
-        Minimum distance required for a candidate that does not beat the best.
-
-    Returns
-    -------
-    bool
-        Whether the candidate entered the pool.
-    """
-    distancias = [distancia(candidata.estado, outra.estado) for outra in elite]
-    if 0 in distancias:
-        return False
-    if len(elite) < tamanho:
-        elite.append(candidata)
-        return True
-
-    supera_melhor = candidata.custo < min(outra.custo for outra in elite)
-    diferente = (
-        candidata.custo < max(outra.custo for outra in elite)
-        and min(distancias) >= diferenca_minima
-    )
-    if not (supera_melhor or diferente):
-        return False
-
-    mais_caras = (
-        indice for indice, outra in enumerate(elite) if outra.custo > candidata.custo
-    )
-    sai = min(
-        mais_caras, key=lambda indice: (distancias[indice], -elite[indice].custo)
-    )
-    elite[sai] = candidata
-    return True
-
-
-def sortear_guia(
-    elite: list[SolucaoElite[Estado]],
-    estado: Estado,
-    distancia: Callable[[Estado, Estado], int],
-    gerador_aleatorio: random.Random,
-) -> SolucaoElite[Estado] | None:
-    """Draw an elite guide with probability proportional to its distance.
-
-    Parameters
-    ----------
-    elite : list of SolucaoElite[Estado]
-        Current pool.
-    estado : Estado
-        State to be relinked with the guide.
-    distancia : callable
-        Number of differing attributes between two states.
-    gerador_aleatorio : random.Random
-        Random number generator.
-
-    Returns
-    -------
-    SolucaoElite[Estado] | None
-        Guide that differs on at least two attributes, if available.
-    """
-    candidatas = [
-        (outra, diferenca)
-        for outra in elite
-        if (diferenca := distancia(estado, outra.estado)) >= DISTANCIA_MINIMA_GUIA
-    ]
-    if not candidatas:
-        return None
-    solucoes, pesos = zip(*candidatas)
-    return gerador_aleatorio.choices(solucoes, weights=pesos)[0]

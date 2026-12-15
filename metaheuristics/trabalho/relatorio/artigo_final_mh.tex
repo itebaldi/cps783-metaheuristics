@@ -1,0 +1,561 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage{sbpo-template}
+% O modelo põe 3 pt antes dos títulos e nenhum espaço depois, e só estica
+% esses espaços com \flushbottom. Com o \raggedbottom abaixo, os títulos
+% ficariam colados no texto; aqui eles ganham 8 pt (seção) ou 6 pt
+% (subseção) antes e 4 pt ou 2 pt depois. O modelo carrega o titlesec, que
+% controla os títulos, então o ajuste é feito pelo \titlespacing*.
+\titlespacing*{\section}{0pt}{8pt plus 2pt minus 2pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt plus 2pt minus 2pt}{2pt}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazilian]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+% O placeins impede que uma tabela ou figura passe para a seção seguinte.
+\usepackage[section]{placeins}
+% O flafter impede que uma figura apareça antes do ponto do texto em que é
+% definida, por exemplo acima do título da sua seção.
+\usepackage{flafter}
+\raggedbottom
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.7}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{url}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{array}
+% Pseudocódigos: com portuguese e onelanguage, \For, \While e \If saem como
+% "para", "enquanto" e "se", e a legenda sai como "Algoritmo".
+\usepackage[portuguese,onelanguage,ruled,vlined,linesnumbered]{algorithm2e}
+\DontPrintSemicolon
+\SetAlFnt{\small}
+\SetFuncSty{textsc}
+\SetArgSty{textnormal}
+\SetFuncArgSty{textnormal}
+\SetCommentSty{textit}
+\SetKwComment{tcp}{$\triangleright$\ }{}
+\SetKwProg{Alg}{algoritmo}{}{fim}
+\SetKwProg{Fn}{função}{}{fim}
+\SetKwFunction{ConstruirGulosa}{ConstruirGulosa}
+\SetKwFunction{ConstruirComRCL}{ConstruirComRCL}
+\SetKwFunction{Aceita}{Aceita}
+\SetKwFunction{AmpliarLigacoes}{AmpliarLigações}
+\SetKwFunction{FluxoMinimo}{FluxoMínimo}
+\SetKwFunction{BuscaLocal}{BuscaLocal}
+\SetKwFunction{Decodificar}{Decodificar}
+\SetKwFunction{Torneio}{Torneio}
+\SetKwFunction{Cruzar}{Cruzar}
+\SetKwFunction{Mutar}{Mutar}
+\SetKwFunction{Religar}{Religar}
+\SetKwFunction{SortearGuia}{SortearGuia}
+\SetKwFunction{OferecerElite}{OferecerElite}
+% "com chance de p faça ... senão ...", usado no GA
+\SetKwIF{ComChance}{SenaoSeChance}{SenaoChance}{com chance de}{faça}{senão se}{senão}{fim}
+
+\usepackage[square]{natbib}
+\usepackage{indentfirst}
+
+% hyperref tem de vir por último, depois de todos os outros pacotes.
+\usepackage{hyperref}
+% DEBUG: colore citações, remissões internas e URLs. Comente a linha abaixo
+% e descomente a seguinte para gerar a versão de submissão, em preto.
+\hypersetup{colorlinks=true, citecolor=OliveGreen, linkcolor=BrickRed, urlcolor=MidnightBlue}
+%\hypersetup{hidelinks}
+
+\newcommand{\ind}{\mathbf{1}}
+
+% Artigo final: junta o texto do artigo final da Luciana (PDF
+% Metaheuristica_artigoFINAL.pdf) com as variações e versões do artigo
+% resumido. Corpo de até 15 páginas, com dois diagramas (Seções 5 e 6), o do
+% GRASP com grafos e o do AG (scripts/compor_figura_ga.py); pseudocódigos e tabelas nos apêndices. Os fluxogramas
+% (diagrams/fluxo_*.pdf) saíram, pois já foram entregues à professora.
+% Plano em ../plano_artigo_final.md.
+
+\title{Metaheurísticas GRASP e Genética com Path-Relinking para Localização Capacitada de Múltiplas Fontes}
+
+\begin{document}
+
+\maketitle
+
+\author{
+\name{Isadora de Moura Tebaldi}
+\institute{Engenharia de Sistemas e Computação, PESC/Coppe}
+\iaddress{Universidade Federal do Rio de Janeiro, Rio de Janeiro, Brasil}
+\email{itebaldi@cos.ufrj.br}
+}
+
+\author{
+\name{Luciana Olivia Dias}
+\institute{Engenharia de Sistemas e Computação, PESC/Coppe}
+\iaddress{Universidade Federal do Rio de Janeiro, Rio de Janeiro, Brasil}
+\email{luciana@cbpf.br}
+}
+
+\vspace{8mm}
+\begin{resumo}
+Este trabalho aborda o Problema de Localização de Facilidades Capacitado de Múltiplas Fontes com Incompatibilidades entre Clientes (MS-CFLP-CI). O problema consiste em selecionar as facilidades a serem abertas e distribuir as demandas dos clientes, considerando custos fixos, custos de transporte, capacidades limitadas e pares de clientes que não podem ser atendidos pela mesma facilidade. Foram implementadas duas metaheurísticas, o GRASP, com uma representação por ligações e busca local, e um Algoritmo Genético, baseado na ordem de processamento dos clientes e em facilidades preferenciais. Também foram avaliadas variantes com \textit{path-relinking} e com Simulated Annealing, num total de oito métodos. Em 1.120 execuções sobre quatorze instâncias, todas viáveis, o GA obteve os menores custos médios nas instâncias com até 300 facilidades, e o GRASP + PR com grafos, nas maiores. O benefício do \textit{path-relinking} dependeu da metaheurística e foi maior no GRASP do que no Algoritmo Genético.
+\end{resumo}
+
+\bigskip
+\begin{palchaves}
+Localização de facilidades. Múltiplas fontes. Incompatibilidades entre clientes. GRASP. Algoritmo Genético. \textit{Path-relinking}.
+\end{palchaves}
+
+\vspace{8mm}
+
+\section{Introdução}
+\label{sec:introducao}
+
+Problemas de localização de facilidades consistem em determinar quais instalações devem ser abertas e como a demanda dos clientes deve ser distribuída entre elas, de modo a minimizar o custo total de operação. Esses problemas possuem aplicações em redes logísticas, centros de distribuição, unidades de atendimento e sistemas de produção. Em sua formulação geral, é necessário considerar simultaneamente os custos fixos de abertura das facilidades, suas capacidades de atendimento e os custos associados ao transporte ou à distribuição da demanda.
+
+Este trabalho aborda o Problema de Localização Capacitada de Facilidades com Incompatibilidades entre Clientes e Atendimento Multi-Fonte, denominado \textit{Multi-Source Capacitated Facility Location Problem with Customer Incompatibilities} (MS-CFLP-CI). Cada facilidade possui uma capacidade limitada e um custo fixo de abertura, enquanto cada cliente apresenta uma demanda e custos de atendimento que variam de acordo com a facilidade utilizada. Na variante multi-fonte, a demanda de um mesmo cliente pode ser dividida entre diferentes facilidades, permitindo que uma parcela seja atendida por cada unidade aberta. Isso o diferencia dos modelos tradicionais, nos quais cada cliente é atribuído integralmente a uma única facilidade.
+
+Além das restrições de capacidade, o problema considera incompatibilidades entre pares de clientes. Dois clientes pertencentes a um par incompatível não podem utilizar simultaneamente a mesma facilidade, mesmo que exista capacidade suficiente para atendê-los. Dessa forma, uma solução viável deve atender integralmente a demanda de todos os clientes, respeitar as capacidades das facilidades abertas e impedir que clientes incompatíveis sejam atendidos pela mesma unidade. A combinação dessas decisões e restrições torna o problema computacionalmente difícil, principalmente para instâncias com grande número de facilidades, clientes e pares conflitantes \citep{maia2023metaheuristic}.
+
+Métodos exatos podem apresentar dificuldades para resolver instâncias de maior porte dentro de limites de tempo restritos. As metaheurísticas oferecem mecanismos de busca capazes de explorar o espaço de soluções e produzir soluções de boa qualidade em tempo computacional limitado. Este trabalho concentra-se na aplicação do \textit{Greedy Randomized Adaptive Search Procedure} (GRASP) e do Algoritmo Genético (GA) ao MS-CFLP-CI.
+
+Além das versões principais, são analisadas variantes que incorporam informações de conflitos por meio de grafos e utilizam o \textit{path-relinking} como mecanismo de intensificação. Na variante baseada em grafos, as incompatibilidades entre clientes são representadas pelo grafo de conflitos, e a solução, por ligações entre facilidades e clientes. As quantidades enviadas, dadas essas ligações, são obtidas por um modelo de fluxo de custo mínimo. O código passou por quatro versões até chegar a oito métodos. São eles a heurística gulosa com reinícios, o GRASP matricial, com e sem Simulated Annealing (SA) como critério de aceitação, o GRASP com grafos, com e sem SA, o GA, e o GRASP com grafos e o GA com \textit{path-relinking} (PR).
+
+O objetivo deste artigo é avaliar comparativamente o GRASP, o Algoritmo Genético e suas variantes na resolução do MS-CFLP-CI, incluindo as configurações com \textit{path-relinking}. Para isso, são utilizadas instâncias de diferentes tamanhos, sem alteração dos dados originais. Cada combinação entre instância e método é executada dez vezes com sementes aleatórias distintas, utilizando como condição de parada um limite de tempo, em segundos, igual ao número de facilidades indicado no nome da instância. O desempenho dos métodos é analisado pelo custo das soluções, pela sua variabilidade e pela melhoria em relação à solução construtiva,.
+
+As principais contribuições deste trabalho são a implementação e a adaptação do GRASP e do Algoritmo Genético ao problema considerado, a incorporação do \textit{path-relinking} às duas abordagens, a aplicação de uma representação baseada em grafos para tratar as incompatibilidades e a comparação experimental sistemática entre as variantes. As próximas seções apresentam a revisão bibliográfica (Seção~\ref{sec:revisao}), a formulação matemática (Seção~\ref{sec:formulacao}), as heurísticas construtivas (Seção~\ref{sec:construtiva}), as metaheurísticas implementadas e o \textit{path-relinking} (Seções~\ref{sec:ponto_a_ponto} a~\ref{sec:path_relinking}), o protocolo experimental e a análise dos resultados (Seção~\ref{sec:resultados}) e as conclusões (Seção~\ref{sec:conclusao}). Os pseudocódigos e as tabelas completas estão nos Apêndices~\ref{ap:pseudocodigos} e~\ref{ap:tabelas}.
+
+\section{Revisão Bibliográfica}
+\label{sec:revisao}
+
+\citet{maia2023metaheuristic} estudaram o Problema de Localização Capacitada de Facilidades com Incompatibilidades entre Clientes, considerando a possibilidade de que a demanda de um cliente seja atendida por mais de uma facilidade. Os autores propuseram um conjunto de técnicas metaheurísticas para resolver o problema e disponibilizaram instâncias e implementações para avaliação computacional. Esse trabalho constitui a principal referência para a definição do problema, para a interpretação das restrições de incompatibilidade e para a comparação entre diferentes estratégias de solução.
+
+\citet{ceschia2024multineighborhood} desenvolveram uma abordagem baseada em busca local e Simulated Annealing para o problema de localização capacitada com incompatibilidades entre clientes. O método utiliza diferentes estruturas de vizinhança, incluindo a troca de fornecedor de um cliente, a troca de fornecedores entre clientes e movimentos que fecham uma facilidade e abrem outra. Os autores também exploram técnicas para reduzir o espaço de busca e utilizam o problema de transporte para determinar a distribuição da demanda entre as facilidades abertas. Esse trabalho é relevante para o presente estudo por apresentar estratégias de representação, movimentos e tratamento das restrições que podem ser adaptadas às metaheurísticas implementadas.
+
+O GRASP, proposto por \citet{feo1995grasp}, é uma metaheurística iterativa composta por duas fases principais. Na primeira, uma solução é construída por meio de uma função gulosa aleatorizada e adaptativa. Os candidatos são avaliados de acordo com um critério de construção e selecionados a partir de uma lista restrita de candidatos. Na segunda fase, a solução construída é submetida a uma busca local. O melhor resultado obtido ao longo das iterações é mantido como solução final. O Simulated Annealing \citep{kirkpatrick1983simulated}, usado neste trabalho como critério de aceitação da busca local, aceita com certa probabilidade soluções de maior custo, o que permite escapar de mínimos locais.
+
+O Algoritmo Genético baseia-se na evolução de uma população de soluções por meio de seleção, recombinação e mutação. \citet{holland1992adaptation} apresentou os fundamentos desse paradigma, que utiliza mecanismos inspirados na evolução natural para explorar espaços de busca complexos. Em aplicações de otimização combinatória, a definição da representação dos indivíduos e dos operadores genéticos deve considerar a estrutura do problema e a necessidade de produzir soluções viáveis. Em problemas com muitas restrições, uma alternativa é a representação indireta, em que o cromossomo guarda ordens ou preferências e um decodificador constrói a partir delas uma solução viável, como na codificação por permutação de \citet{maia2023metaheuristic}.
+
+O \textit{path-relinking} foi originalmente estudado como uma estratégia de intensificação associada ao GRASP. \citet{resende2010grasp} descrevem o método como uma exploração de trajetórias entre soluções de boa qualidade, utilizando soluções elite produzidas anteriormente durante a busca. A cada passo, atributos da solução atual são modificados para aproximá-la da solução-guia, e as soluções intermediárias são avaliadas em busca de melhorias. Os autores descrevem também variantes do método. No \textit{path-relinking} misto, as duas extremidades se movem alternadamente uma em direção à outra, e, no truncado, a trajetória é interrompida após um número limitado de passos. Além da aplicação ao GRASP, o \textit{path-relinking} também pode ser utilizado como mecanismo de geração ou aprimoramento de descendentes em métodos populacionais.
+
+As variantes baseadas em grafos utilizam ainda um subproblema de transporte para determinar a alocação quantitativa da demanda. Algoritmos de fluxo de custo mínimo, incluindo o simplex de redes, são apropriados para problemas de distribuição em redes capacitadas, e \citet{kiraly2012minimumcost} discutem implementações eficientes desses algoritmos.
+
+A contribuição deste trabalho não consiste em reproduzir diretamente os algoritmos da literatura. Os métodos foram adaptados à estrutura das instâncias fornecidas na disciplina, ao protocolo experimental nela definido e à representação utilizada no código do grupo. O trabalho combina GRASP, Algoritmo Genético e \textit{path-relinking} com mecanismos específicos para tratar atendimento multi-fonte, capacidade das facilidades e incompatibilidades entre clientes.
+
+\section{Formulação Matemática}
+\label{sec:formulacao}
+
+Considere o conjunto de facilidades $J$ e o conjunto de clientes $I$. Cada facilidade $j \in J$ possui capacidade $C_j$ e custo fixo de abertura $f_j$. Cada cliente $i \in I$ possui demanda $d_i$, e $c_{ij}$ representa o custo unitário de atendimento do cliente $i$ pela facilidade $j$.
+
+As incompatibilidades entre clientes são representadas por um grafo não direcionado $G_c = (I, P)$. Cada aresta $\{i, k\} \in P$ indica que os clientes $i$ e $k$ não podem utilizar simultaneamente a mesma facilidade.
+
+Seja $x_{ij} \geq 0$ a quantidade da demanda do cliente $i$ atendida pela facilidade $j$. Seja $y_j \in \{0,1\}$ uma variável que indica se a facilidade $j$ está aberta. Além disso, seja $z_{ij} \in \{0,1\}$ uma variável que indica se o cliente $i$ utiliza a facilidade $j$.
+
+Como o problema possui atendimento multi-fonte, a demanda de um cliente pode ser dividida entre diferentes facilidades. O modelo matemático é definido por
+% O align não quebra entre páginas por padrão; aqui pode, para o modelo
+% começar no pé da página em vez de deixar o espaço vazio. O \\* mantém
+% juntos os domínios das variáveis, (7)–(9).
+{\allowdisplaybreaks
+\begin{align}
+\min \quad & \sum_{j \in J} f_j y_j + \sum_{i \in I} \sum_{j \in J} c_{ij} x_{ij} \label{eq:objetivo} \\
+\text{sujeito a} \quad & \sum_{j \in J} x_{ij} = d_i, && \forall i \in I, \label{eq:demanda} \\
+& \sum_{i \in I} x_{ij} \leq C_j y_j, && \forall j \in J, \label{eq:capacidade} \\
+& x_{ij} \leq d_i z_{ij}, && \forall i \in I,\ \forall j \in J, \label{eq:uso} \\
+& z_{ij} \leq y_j, && \forall i \in I,\ \forall j \in J, \label{eq:aberta} \\
+& z_{ij} + z_{kj} \leq 1, && \forall \{i, k\} \in P,\ \forall j \in J, \label{eq:conflito} \\
+& x_{ij} \geq 0, && \forall i \in I,\ \forall j \in J, \label{eq:x} \\*
+& y_j \in \{0, 1\}, && \forall j \in J, \label{eq:y} \\*
+& z_{ij} \in \{0, 1\}, && \forall i \in I,\ \forall j \in J. \label{eq:z}
+\end{align}}
+
+A função objetivo~\eqref{eq:objetivo} minimiza a soma dos custos fixos de abertura das facilidades e dos custos variáveis de transporte. A restrição~\eqref{eq:demanda} garante que toda a demanda de cada cliente seja atendida, possivelmente por mais de uma facilidade.
+
+A restrição~\eqref{eq:capacidade} limita a quantidade total atendida por cada facilidade à sua capacidade disponível e impede o uso de uma facilidade fechada. A restrição~\eqref{eq:uso} relaciona a quantidade transportada $x_{ij}$ ao indicador de utilização $z_{ij}$, enquanto a restrição~\eqref{eq:aberta} garante que um cliente somente possa utilizar uma facilidade aberta.
+
+Por fim, a restrição~\eqref{eq:conflito} impede que dois clientes incompatíveis sejam atendidos pela mesma facilidade. A restrição~\eqref{eq:x} estabelece que as variáveis de fluxo $x_{ij}$ são não negativas. As restrições~\eqref{eq:y} e~\eqref{eq:z} definem, respectivamente, as variáveis $y_j$ e $z_{ij}$ como binárias.
+
+\section{Heurísticas Construtivas}
+\label{sec:construtiva}
+
+As soluções iniciais utilizadas pelos métodos foram geradas por uma rotina construtiva baseada na alocação incremental da demanda dos clientes. Cada cliente é processado individualmente, e sua demanda residual é distribuída entre as facilidades candidatas, podendo ser dividida entre mais de uma facilidade, desde que sejam respeitadas as capacidades e as incompatibilidades.
+
+Para cada cliente $i$, define-se o conjunto de facilidades candidatas como
+\[
+J_i = \{\, j \in J : r_j > 0 \text{ e } j \text{ não contém nenhum cliente incompatível com } i \,\},
+\]
+em que $r_j$ representa a capacidade residual da facilidade $j$. Uma facilidade é removida do conjunto de candidatas quando sua capacidade residual é nula ou quando a alocação do cliente nela violaria alguma restrição de incompatibilidade.
+
+A quantidade alocada na facilidade escolhida é dada por
+\[
+q_{ij} = \min\{d_i^{\text{res}}, r_j\},
+\]
+em que $d_i^{\text{res}}$ é a demanda residual do cliente $i$. Após a alocação, tanto a demanda residual do cliente quanto a capacidade residual da facilidade são atualizadas. Quando um cliente é alocado a uma facilidade, todos os clientes incompatíveis com ele passam a ser impedidos de utilizar essa mesma facilidade. Os métodos diferem pela ordem em que os clientes são processados e pela regra de escolha da facilidade, descritas a seguir.
+
+\subsection{Heurística gulosa com reinícios}
+\label{subsec:gulosa}
+
+A heurística gulosa com reinícios foi elaborada pelo grupo a partir do critério de menor custo de transporte. Na primeira tentativa, os clientes são ordenados pelo número de incompatibilidades, com desempate pela maior demanda, e cada envio vai para a candidata de menor $c_{ij}$. Nas tentativas seguintes, a ordem é aleatória ou, a cada três tentativas, por maior demanda, e soma-se a cada custo de transporte um ruído sorteado uniformemente entre 0 e 30. No primeiro terço do tempo, só ficam disponíveis as facilidades de menor razão $f_j/C_j$, até que a capacidade acumulada cubra a demanda total; depois, todas ficam disponíveis. As tentativas se repetem até o limite de tempo, e a solução viável de menor custo é guardada.
+
+\subsection{Construção gulosa aleatorizada utilizada pelo GRASP}
+\label{subsec:construcao_grasp}
+
+A construção utilizada pelo GRASP combina um critério guloso com aleatoriedade controlada, seguindo a ideia geral da metaheurística GRASP proposta por \citet{feo1995grasp}. Em cada etapa da construção, as facilidades candidatas são avaliadas por meio de um custo incremental. Para uma facilidade $j$ e um cliente $i$, esse custo é definido por
+\[
+\rho_{ij} = c_{ij} + \frac{f_j}{C_j}\, \ind\{j \text{ ainda não foi utilizada}\},
+\]
+em que $c_{ij}$ é o custo unitário de transporte do cliente $i$ para a facilidade $j$, $f_j$ é o custo fixo de abertura da facilidade, $C_j$ é sua capacidade e $\ind\{\cdot\}$ é uma função indicadora.
+
+A partir dos custos calculados, é formada uma lista restrita de candidatos (RCL), definida por
+\[
+\mathit{RCL}_i = \{\, j \in J_i : \rho_{ij} \leq \rho_{\min} + \alpha\, (\rho_{\max} - \rho_{\min}) \,\},
+\]
+em que $\rho_{\min}$ e $\rho_{\max}$ são, respectivamente, o menor e o maior custo incremental entre as facilidades candidatas, e $\alpha \in [0,1]$ é o parâmetro de aleatoriedade. Para $\alpha = 0$, a construção seleciona apenas facilidades de menor custo. À medida que $\alpha$ aumenta, a lista restrita torna-se maior e permite maior diversificação. A facilidade escolhida é selecionada aleatoriamente entre os elementos da RCL. Na versão final, $\alpha = 0{,}05$; até a Versão 1, usava-se $\alpha = 0{,}35$ (Seção~\ref{subsec:versoes}).
+
+A ordem de processamento dos clientes também contribui para a diversificação das soluções. Nas construções do GRASP, essa ordem é embaralhada a cada reinício. Nos reinícios pares, utiliza-se ainda uma lista inicial de facilidades ordenadas pela razão entre custo fixo e capacidade, consideradas nessa ordem até que a capacidade total disponível seja suficiente para atender à demanda total; nos reinícios ímpares, todas as facilidades ficam disponíveis.
+
+\subsection{Decodificação construtiva utilizada pelo Algoritmo Genético}
+\label{subsec:decodificacao_construtiva}
+
+No Algoritmo Genético, cada indivíduo é representado por um cromossomo que determina a ordem de processamento dos clientes e, adicionalmente, registra preferências por facilidades. O cromossomo não representa diretamente todos os valores de $x_{ij}$; em vez disso, ele é decodificado pela mesma rotina de alocação incremental utilizada na construção do GRASP.
+
+Para cada cliente, também são calculadas listas de facilidades preferenciais. Essas listas são obtidas pela ordenação das facilidades segundo o custo de transporte e, quando aplicável, a parcela do custo fixo associada à capacidade da facilidade. Durante a decodificação, a facilidade preferencial é escolhida quando permanece disponível e seu custo incremental, descontado um bônus de preferência, é menor que o das demais candidatas. Caso contrário, utiliza-se a facilidade de menor custo incremental.
+
+O cromossomo influencia a solução por meio de dois componentes, a ordem em que os clientes são inseridos e as facilidades preferidas durante a alocação. A decodificação preserva as restrições do problema, pois somente realiza alocações em facilidades com capacidade residual positiva e que não contenham clientes incompatíveis com o cliente em processamento.
+
+\subsection{Tratamento da viabilidade}
+\label{subsec:viabilidade}
+
+A rotina construtiva realiza o controle de viabilidade durante toda a construção, evitando a necessidade de reparar posteriormente a maior parte das violações. Ao final do procedimento, uma solução somente é aceita quando a demanda de todos os clientes foi integralmente alocada, nenhuma facilidade ultrapassou sua capacidade e nenhuma facilidade recebeu simultaneamente clientes incompatíveis.
+
+Por isso, uma tentativa de construção pode falhar quando as escolhas realizadas nas etapas anteriores bloqueiam todas as facilidades possíveis para algum cliente restante. Nessa situação, a solução é descartada e o método realiza uma nova tentativa com outra ordem de clientes, outra seleção na lista restrita ou outro cromossomo.
+
+O procedimento completo da construção e da atualização das capacidades residuais é apresentado no Algoritmo~\ref{alg:construcao}, disponível no Apêndice~\ref{ap:pseudocodigos}.
+
+\section{Metaheurística Ponto a Ponto}
+\label{sec:ponto_a_ponto}
+
+A metaheurística ponto a ponto utilizada neste trabalho foi o GRASP (\textit{Greedy Randomized Adaptive Search Procedure}), combinado com uma representação baseada em grafos de conflitos. Na implementação desenvolvida, a busca local atua sobre as ligações entre facilidades e clientes, enquanto a alocação da demanda para um conjunto fixo de ligações é obtida pela resolução de uma rede de transporte de custo mínimo. Também foram avaliadas variantes matriciais, em que a busca atua diretamente sobre as quantidades, e variantes com Simulated Annealing como critério de aceitação, descritas na Seção~\ref{subsec:matricial}.
+
+A implementação realiza múltiplos reinícios independentes do GRASP. Em cada reinício, uma solução é construída, submetida à busca local e, posteriormente, pode ser utilizada na etapa de \textit{path-relinking}, descrita na Seção~\ref{sec:path_relinking}. O pseudocódigo geral da metaheurística ponto a ponto é apresentado no Algoritmo~\ref{alg:grasp-grafos}, no Apêndice~\ref{ap:pseudocodigos}.
+
+\subsection{Representação por ligações e grafo de conflitos}
+\label{subsec:ligacoes}
+
+A solução é representada por uma coleção
+\[
+A = (A_1, A_2, \ldots, A_{|J|}),
+\]
+em que $A_j$ é o conjunto de clientes que podem ser atendidos pela facilidade $j$. Uma facilidade é considerada aberta quando seu conjunto de ligações é não vazio.
+
+As incompatibilidades entre clientes são representadas pelo grafo de conflitos $G_c = (I, P)$. Cada vértice representa um cliente e cada aresta $\{i, k\} \in P$ indica que os clientes $i$ e $k$ são incompatíveis. Assim, uma solução é admissível somente quando nenhum conjunto $A_j$ contém simultaneamente dois clientes incompatíveis, isto é,
+\[
+\{i, k\} \notin P \qquad \forall j \in J,\ \forall i, k \in A_j.
+\]
+
+A representação por ligações separa a estrutura da solução da quantidade efetivamente transportada. Depois que os conjuntos $A_j$ são definidos, determina-se a alocação de menor custo compatível com essas ligações. Para isso, a implementação constrói uma rede composta por uma fonte, pelas facilidades abertas e pelos clientes. A fonte é conectada às facilidades por arcos limitados pelas respectivas capacidades, enquanto cada facilidade é conectada somente aos clientes pertencentes ao seu conjunto de ligações. O custo do arco entre a facilidade $j$ e o cliente $i$ é dado pelo custo unitário de transporte $c_{ij}$.
+
+A resolução da rede de transporte, feita pelo simplex de redes da biblioteca NetworkX \citep{kiraly2012minimumcost}, fornece os valores $x_{ij}$ que minimizam o custo de transporte para a estrutura de ligações considerada. A avaliação da solução utiliza a função objetivo definida na Equação~\eqref{eq:objetivo}. Caso a rede não consiga atender integralmente à demanda dos clientes, a estrutura de ligações é considerada inviável e não é utilizada pela busca local.
+
+\subsection{Construção da solução inicial}
+\label{subsec:configuracao_inicial}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\textwidth]{diagrams/grasp_grafos.excalidraw.png}
+\caption{Representação por ligações, fluxo de custo mínimo, movimentos de vizinhança e critério de aceitação do GRASP com grafos, com e sem SA, num exemplo com três facilidades e quatro clientes. Na parte inferior, ``troca'' é a substituição de facilidade da Seção~\ref{subsec:vizinhanca}.}
+\label{fig:grasp-grafos}
+\end{figure}
+
+A construção da solução inicial é realizada pela heurística construtiva apresentada na Seção~\ref{subsec:construcao_grasp}.
+
+Após a construção da alocação inicial, as facilidades utilizadas são transformadas em conjuntos de ligações. Em seguida, novas ligações são adicionadas entre facilidades já utilizadas e clientes que ainda não estão conectados a elas. Essas novas ligações são escolhidas por meio de uma lista restrita de candidatos formada a partir dos arcos de menor custo de transporte. O parâmetro utilizado para controlar a largura dessa lista é
+\[
+\alpha_{\text{arcos}} = 0{,}05.
+\]
+
+Ao adicionar uma ligação entre uma facilidade e um cliente, são removidas da lista de candidatos as ligações que poderiam gerar uma incompatibilidade entre esse cliente e os clientes já ligados à mesma facilidade. A construção termina quando não há mais ligações admissíveis disponíveis.
+
+\subsection{Estrutura de vizinhança}
+\label{subsec:vizinhanca}
+
+A busca local explora vizinhanças definidas sobre os conjuntos de ligações de uma facilidade. Em cada passo, uma facilidade é selecionada aleatoriamente e um movimento é proposto. Esse movimento pode esvaziar a facilidade, removendo todas as suas ligações, remover um cliente pertencente ao conjunto de ligações ou incluir um novo cliente na facilidade, com probabilidades 1/5, 1/5 e 3/5, respectivamente, como na parte inferior da Figura~\ref{fig:grasp-grafos}.
+
+Quando um cliente é incluído, os clientes incompatíveis com ele são removidos da mesma facilidade. A restrição de incompatibilidade é, assim, considerada durante a geração do vizinho, o que evita avaliar estruturas que a violem diretamente.
+
+A busca local também pode propor o fechamento ou a substituição de uma facilidade. Nesse movimento, quatro facilidades abertas são amostradas e aquela que apresenta maior razão entre custo fixo e carga transportada é selecionada como candidata ao fechamento. O fechamento direto somente é considerado quando a capacidade remanescente das demais facilidades é suficiente para atender à demanda total; nesse caso, ele é tentado com probabilidade 1/2, ou sempre, se a facilidade não transporta carga.
+
+Nos demais casos, ou quando o fechamento falha, uma facilidade fechada, entre oito sorteadas, pode ser escolhida para substituir a facilidade removida. São consideradas apenas facilidades com capacidade suficiente para preservar a viabilidade global. A escolha da substituta considera o custo médio de transporte dos clientes anteriormente atendidos pela facilidade removida e a razão entre seu custo fixo e sua capacidade.
+
+Após o fechamento ou a substituição, a demanda anteriormente alocada à facilidade removida é redistribuída entre as facilidades restantes. Os clientes mais restritivos, definidos pelo número de incompatibilidades, são redistribuídos primeiro. A redistribuição considera as capacidades residuais, as incompatibilidades e os custos de transporte.
+
+\subsection{Critério de aceitação e controle da busca}
+\label{subsec:aceitacao}
+
+A cada reinício, a busca local avalia no máximo 80 vizinhos. Uma solução vizinha somente é aceita quando apresenta custo estritamente menor que o custo da solução corrente, isto é,
+\[
+Z(s') < Z(s).
+\]
+
+Soluções vizinhas inviáveis são descartadas. A busca continua até que o limite de vizinhos seja atingido ou até que o limite de tempo da rodada seja alcançado. O melhor resultado encontrado durante o reinício é então registrado.
+
+A probabilidade de tentativa de fechamento ou substituição de uma facilidade é igual a $0{,}25$. Nos demais casos, realiza-se uma alteração direta nos conjuntos de ligações. Essa combinação permite explorar tanto mudanças na estrutura de atendimento dos clientes quanto alterações no conjunto de facilidades abertas.
+
+A Figura~\ref{fig:grasp-grafos} acompanha o método num exemplo com três facilidades e quatro clientes, com um único conflito, entre C1 e C3, cuja solução ótima custa 241. A solução construída no painel (a), na ordem C2, C4, C3 e C1, custa 270, pois C3 ocupa F1 e C1, incompatível com C3, é atendido por F3, a 10 por unidade. A ampliação do painel (b) acrescenta 5 ligações compatíveis às 4 da solução, e o fluxo de custo mínimo dessa estrutura já custa 264. No painel (c), a inclusão de C1 nas ligações de F1 retira C3, incompatível com C1, e o fluxo recalculado no painel (d) usa apenas 5 das 9 ligações e custa 241, o ótimo do exemplo. A melhora de 23 é aceita pelo GRASP com grafos e pela variante com SA da Seção~\ref{subsec:matricial} (painel (e)).
+
+\subsection{Variantes matriciais e com Simulated Annealing}
+\label{subsec:matricial}
+
+No GRASP e no GRASP + SA, chamados de matriciais, a busca local altera diretamente as quantidades $x_{ij}$, sem a representação por ligações. Cada reinício tem 120 passos, e cada passo aplica um movimento que preserva a viabilidade. Na transferência, parte do envio de um cliente passa para outra facilidade com capacidade livre e sem cliente incompatível, e, na troca, dois clientes trocam a mesma quantidade entre duas facilidades. São feitas até 30 tentativas para gerar um vizinho viável, e, com probabilidade $0{,}25$, tenta-se antes o fechamento ou a substituição de facilidade descrito na Seção~\ref{subsec:vizinhanca}.
+
+Em relação ao GRASP com grafos, as variantes matriciais partem da mesma construção e usam o mesmo fechamento ou substituição de facilidade, mas diferem em outros três pontos. A busca começa da solução construída, sem a ampliação das ligações, com a qual, nas variantes com grafos, o fluxo de custo mínimo já redistribui a demanda entre as facilidades abertas antes da busca. Os conflitos são tratados por rejeição, ou seja, um movimento que junta clientes incompatíveis é descartado e sorteado de novo, enquanto, com grafos, a inclusão de um cliente já retira das ligações os clientes incompatíveis com ele. Além disso, cada vizinho é avaliado diretamente pela função objetivo, sem resolver um fluxo, o que torna cada passo muito mais barato e permite muito mais avaliações por rodada (Seção~\ref{subsec:analise}).
+
+Nas variantes com SA \citep{kirkpatrick1983simulated}, uma piora $\Delta = Z(s') - Z(s) > 0$ é aceita com probabilidade $e^{-\Delta/T}$, em que $T$ é a temperatura corrente, multiplicada por $\beta = 0{,}97$ a cada passo. No GRASP + SA, a temperatura inicial de cada reinício é $T = \tau\, Z(s_0)$, com $\tau = 0{,}05$ e $s_0$ a solução construída; no GRASP + SA com grafos, ela é fixa, $T_0 = 100$. Nas demais variantes, vale o critério de melhoria estrita da Seção~\ref{subsec:aceitacao}.
+
+\section{Metaheurística Populacional}
+\label{sec:populacional}
+
+A metaheurística populacional utilizada neste trabalho foi um Algoritmo Genético (GA), desenvolvido para representar simultaneamente a ordem de atendimento dos clientes e as preferências por facilidades. O algoritmo mantém uma população de soluções e, a cada geração, cria novos indivíduos por seleção, recombinação, mutação e introdução de imigrantes.
+
+O pseudocódigo do Algoritmo Genético é apresentado no Algoritmo~\ref{alg:ga}, no Apêndice~\ref{ap:pseudocodigos}. A variante que combina o Algoritmo Genético com \textit{path-relinking} é descrita na Seção~\ref{sec:path_relinking}.
+
+\subsection{Representação dos indivíduos}
+\label{subsec:representacao_ga}
+
+Cada indivíduo é representado por um cromossomo
+\[
+s = (\pi, \phi),
+\]
+em que $\pi$ é uma permutação dos clientes e $\phi$ é um vetor de facilidades preferenciais. A permutação $\pi$ determina a ordem em que os clientes serão processados durante a decodificação. O vetor $\phi$ associa a cada cliente uma facilidade preferencial, que pode ser utilizada quando ela permanece disponível e compatível com as alocações já realizadas. No painel (a) da Figura~\ref{fig:ga-operadores}, os clientes são processados na ordem C1, C4, C3 e C2, e só C3 tem facilidade preferencial, F2; a figura chama a facilidade preferencial de favorita, e o traço indica um cliente sem preferencial.
+
+A representação não armazena diretamente todos os valores de $x_{ij}$. A alocação de demanda só é obtida após a decodificação do cromossomo, e isso permite que os operadores genéticos atuem sobre uma representação compacta, enquanto as restrições de capacidade e incompatibilidade são tratadas pelo procedimento construtivo.
+
+\subsection{População inicial}
+\label{subsec:populacao_inicial}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\textwidth]{diagrams/ga_cromossomo_operadores.png}
+\caption{Cromossomo do Algoritmo Genético (a), cruzamento (b) e mutação (c), num exemplo com quatro clientes e três facilidades.}
+\label{fig:ga-operadores}
+\end{figure}
+
+A população inicial possui 32 indivíduos. O primeiro cromossomo é construído com uma ordem prioritária de clientes. Nela, são processados primeiro os clientes com maior número de incompatibilidades e, em caso de empate, os de maior demanda, para atender antes os mais restritivos.
+
+Os demais cromossomos são gerados com diferentes níveis de aleatoriedade. Alguns utilizam uma ordenação parcialmente orientada pelo número de incompatibilidades, enquanto outros utilizam uma ordem aleatória dos clientes. Para cada cliente, uma facilidade preferencial é selecionada entre as 12 melhores alternativas disponíveis. Em 75\% das vezes, essa seleção considera a ordenação baseada no custo de transporte e na parcela do custo fixo; nas demais situações, considera somente o custo de transporte.
+
+Um cromossomo é inserido na população inicial somente quando sua decodificação produz uma solução viável. Caso a construção não consiga atender toda a demanda, o indivíduo é descartado e uma nova tentativa é realizada até que a população alcance o tamanho definido.
+
+\subsection{Decodificação dos cromossomos}
+\label{subsec:decodificacao_ga}
+
+A decodificação processa os clientes na ordem indicada por $\pi$. Para cada cliente, são identificadas as facilidades com capacidade residual positiva e que não atendem nenhum cliente incompatível. Entre as facilidades candidatas, calcula-se o valor
+\[
+\rho_{ij} = c_{ij} + \frac{f_j}{C_j}\, \ind\{j \text{ ainda não foi utilizada}\},
+\]
+em que $c_{ij}$ é o custo de transporte, $f_j$ é o custo fixo da facilidade, $C_j$ é sua capacidade e a função indicadora identifica se a facilidade ainda não recebeu demanda.
+
+A facilidade de menor valor $\rho_{ij}$ é escolhida, exceto quando a facilidade preferencial $h = \phi_i$ do cliente está disponível. Nesse caso, a facilidade preferencial é utilizada quando seu valor, descontado o bônus de preferência $b$, é menor que o melhor valor disponível, isto é, quando $\rho_{ih} - b < \min_{j \in J_i} \rho_{ij}$. No código, esse bônus é igual a $b = 4$.
+
+A quantidade alocada é definida por
+\[
+x_{ij} = \min\{d_i^{\text{res}}, r_j\},
+\]
+em que $d_i^{\text{res}}$ é a demanda residual do cliente e $r_j$ é a capacidade residual da facilidade. Assim, a demanda de um cliente pode ser dividida entre diferentes facilidades.
+
+Se, em alguma etapa, não houver facilidade capaz de receber a demanda restante do cliente, a decodificação falha e o cromossomo não é avaliado. Só são consideradas, portanto, soluções que atendem integralmente à demanda e respeitam as capacidades e as incompatibilidades.
+
+\subsection{Seleção e reprodução}
+\label{subsec:reproducao}
+
+A seleção dos pais é realizada por torneio. Em cada torneio, um conjunto de $k$ indivíduos é selecionado aleatoriamente da população e o indivíduo de menor custo é escolhido como pai. O tamanho do torneio varia ao longo da execução (Tabela~\ref{tab:fases}), permitindo maior diversificação no início da busca e maior pressão seletiva nas fases finais.
+
+O cruzamento combina dois cromossomos. Para a ordem dos clientes, é copiado um prefixo aleatório do primeiro pai e, em seguida, são adicionados os clientes do segundo pai que ainda não aparecem no prefixo. Esse procedimento preserva a propriedade de permutação da ordem dos clientes. Para as facilidades preferenciais, cada posição do filho recebe, com igual probabilidade, o valor correspondente ao primeiro ou ao segundo pai.
+
+A mutação possui dois componentes. O primeiro troca aleatoriamente as posições de dois clientes na permutação, modificando a ordem de decodificação. O segundo seleciona alguns clientes e sorteia novamente suas facilidades preferenciais. A intensidade dessas mutações varia conforme a fase da busca e a quantidade de gerações sem melhoria, e o número de clientes com nova facilidade preferencial é
+\[
+\min\left\{ m_f,\ \max\left(1, \left\lfloor |I| / 125 \right\rfloor\right) + \left\lfloor g / 20 \right\rfloor \right\},
+\]
+em que $m_f$ é o máximo da fase (Tabela~\ref{tab:fases}) e $g$ é o número de gerações sem melhoria.
+
+Os painéis (b) e (c) da Figura~\ref{fig:ga-operadores} ilustram os dois operadores. No cruzamento, o corte sorteado fica após a primeira posição, de modo que o filho copia C2 do primeiro pai e completa a ordem com C3, C1 e C4, na ordem do segundo pai, e a favorita de cada cliente vem de um dos pais, por sorteio. Na mutação, C2 e C1 trocam de posição, e a favorita de C3 é sorteada de novo entre as facilidades da janela da fase.
+
+\subsection{Elitismo, imigrantes e fases da busca}
+\label{subsec:fases}
+
+O melhor indivíduo da população corrente é copiado diretamente para a população seguinte. Esse mecanismo de elitismo impede que a melhor solução encontrada seja perdida durante a reprodução.
+
+Além dos indivíduos gerados por cruzamento e mutação, a população pode receber imigrantes, isto é, novos cromossomos gerados como os da população inicial. A taxa de imigrantes é maior no início da execução, quando se busca explorar diferentes regiões do espaço de soluções. Se ocorrerem 25 gerações consecutivas sem melhoria, fora da última fase, essa taxa é aumentada em 8 pontos percentuais, respeitando o limite máximo de 30\%. Esse mecanismo busca reduzir os efeitos da estagnação.
+
+A execução é dividida em três fases associadas à fração do tempo disponível, com os parâmetros da Tabela~\ref{tab:fases}. Na fase de exploração, que compreende os primeiros 35\% do tempo, utiliza-se menor pressão seletiva, maior taxa de imigrantes e mutações mais intensas. Na fase de transição, entre 35\% e 75\% do tempo, os parâmetros assumem valores intermediários. Na fase de intensificação, correspondente aos 25\% finais, a taxa de imigrantes e as probabilidades de mutação são reduzidas, enquanto o tamanho do torneio é aumentado.
+
+\begin{table}[!htbp]
+\centering
+\caption{Parâmetros do GA em cada fase da busca.}
+\label{tab:fases}
+\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Parâmetro & Exploração & Transição & Intensificação \\
+\midrule
+Fim da fase (fração do tempo) & 0,35 & 0,75 & 1,00 \\
+Tamanho do torneio ($k$) & 2 & 3 & 5 \\
+Taxa de imigrantes & 0,22 & 0,10 & 0,03 \\
+Chance de mutar a ordem & 0,55 & 0,35 & 0,20 \\
+Chance de mutar as favoritas & 0,85 & 0,70 & 0,55 \\
+Janela de sorteio das favoritas & 12 & 8 & 4 \\
+Máximo de clientes com favorita mutada & 12 & 6 & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Path-Relinking}
+\label{sec:path_relinking}
+
+O \textit{path-relinking} foi utilizado como mecanismo de intensificação tanto no GRASP quanto no Algoritmo Genético. Como descrito na Seção~\ref{sec:revisao}, a técnica explora trajetórias entre soluções de elite \citep{resende2010grasp}.
+
+A implementação utiliza uma lista elite com capacidade máxima de dez soluções. As soluções armazenadas devem ser distintas. Quando a lista está cheia, uma nova solução somente é inserida quando apresenta custo inferior ao melhor custo da lista ou quando apresenta custo inferior ao pior custo e mantém uma distância mínima de duas características em relação às soluções já armazenadas. Esse critério procura equilibrar qualidade e diversidade.
+
+A solução guia é selecionada entre as soluções elite que diferem da solução corrente em pelo menos duas características. A probabilidade de seleção de cada guia é proporcional à sua distância em relação à solução corrente, favorecendo trajetórias mais longas e, consequentemente, uma maior exploração do espaço de soluções.
+
+O procedimento geral de reconexão começa pela identificação da extremidade de menor custo entre as duas soluções consideradas. A partir dessa extremidade, são gerados movimentos que aproximam a solução corrente da solução guia. A cada passo, são amostrados no máximo oito movimentos possíveis e os estados resultantes são avaliados. Entre os estados viáveis, é escolhido aquele de menor custo. O processo alterna a extremidade que realiza o movimento e é executado por no máximo vinte passos. Os extremos originais não são reavaliados, pois seus custos já são conhecidos. O melhor estado viável encontrado durante a trajetória é retornado pelo procedimento. Na terminologia de \citet{resende2010grasp}, trata-se de um \textit{path-relinking} misto e truncado. O pseudocódigo do mecanismo geral de \textit{path-relinking} é apresentado no Algoritmo~\ref{alg:path-relinking}, disponível no Apêndice~\ref{ap:pseudocodigos}.
+
+\subsection{Path-relinking aplicado ao GRASP}
+\label{subsec:pr_grasp}
+
+No GRASP, o estado utilizado pelo \textit{path-relinking} é a estrutura de ligações
+\[
+A = (A_1, A_2, \ldots, A_{|J|}),
+\]
+em que cada conjunto $A_j$ contém os clientes que podem ser atendidos pela facilidade $j$. A distância entre duas soluções é definida pelo número de facilidades cujos conjuntos de ligações são diferentes, isto é,
+\[
+d(A^a, A^b) = \sum_{j \in J} \ind\{A_j^a \neq A_j^b\}.
+\]
+
+Um movimento de reconexão consiste em copiar para a solução corrente o conjunto de ligações de uma facilidade pertencente à solução guia. Como resultado, a nova estrutura passa a coincidir com a solução guia em uma característica adicional. Depois de cada movimento, a estrutura de ligações é avaliada por meio da rede de transporte de custo mínimo. Caso a rede não consiga atender integralmente à demanda, o estado intermediário é considerado inviável.
+
+Após cada reinício do GRASP, a solução obtida pela busca local é considerada para inserção na lista elite. Quando existe uma solução guia adequada, a reconexão é executada entre a solução corrente e essa guia. A melhor solução viável encontrada na trajetória é então submetida novamente à busca local.
+
+\subsection{Path-relinking aplicado ao Algoritmo Genético}
+\label{subsec:pr_ga}
+
+No Algoritmo Genético, o estado utilizado na reconexão é o próprio cromossomo $s = (\pi, \phi)$, em que $\pi$ representa a ordem dos clientes e $\phi$ representa as facilidades preferenciais. A distância entre dois cromossomos corresponde ao número de características diferentes entre eles, ou seja,
+\[
+d(s^a, s^b) = \sum_{i \in I} \ind\{\phi_i^a \neq \phi_i^b\} + \sum_{p=1}^{|I|} \ind\{\pi_p^a \neq \pi_p^b\}.
+\]
+
+Os movimentos utilizados na reconexão podem alterar uma facilidade preferencial ou uma posição da ordem dos clientes. Quando uma facilidade preferencial é modificada, o valor correspondente é copiado da solução guia. Quando uma posição da ordem é modificada, os clientes são trocados de posição para preservar a propriedade de permutação do cromossomo.
+
+A lista elite do Algoritmo Genético é atualizada ao final de cada geração. Até três indivíduos distintos, ordenados pelo custo, podem ser oferecidos à lista elite em cada geração. A reconexão é acionada a cada vinte gerações. Nesse momento, o melhor indivíduo da população é utilizado como uma das extremidades e uma solução guia é sorteada da lista elite.
+
+O cromossomo intermediário de menor custo encontrado na trajetória é decodificado e avaliado. Quando sua solução é viável e possui custo menor que o custo do pior indivíduo da população, ele substitui esse indivíduo, desde que ainda não esteja presente na população.
+\section{Resultados Computacionais}
+\label{sec:resultados}
+
+\subsection{Instâncias e protocolo}
+\label{subsec:protocolo}
+
+Os experimentos computacionais foram realizados utilizando as instâncias originais fornecidas para a disciplina, sem qualquer alteração em seus dados. Foram avaliadas quatorze instâncias, incluindo a instância de teste \textit{toy} e as instâncias I\_50, I\_100, I\_150, I\_200, I\_250, I\_300, I\_400, I\_500, I\_600, I\_700, I\_800, I\_900 e I\_1000, com 50 a 1.000 facilidades, 115 a 2.305 clientes e 383 a 142.457 pares incompatíveis. A \textit{toy}, com 4 facilidades e 10 clientes, não diferencia os métodos, e a análise considera as treze instâncias não triviais.
+
+Cada instância foi executada dez vezes para cada método, utilizando as sementes 42, 101, 202, 303, 404, 505, 606, 707, 808 e 909. Foram comparados os oito métodos descritos nas Seções~\ref{sec:construtiva} a~\ref{sec:path_relinking}, com os parâmetros da Tabela~\ref{tab:parametros}. O limite de tempo de cada rodada foi definido pelo número de facilidades da instância, conforme especificado nas instruções da disciplina. Assim, por exemplo, a instância I\_50 possui limite de 50 segundos, enquanto a instância I\_1000 possui limite de 1000 segundos.
+
+As execuções foram realizadas em um servidor Linux com dois processadores Intel Xeon Gold 6430, totalizando 64 núcleos físicos, 128 CPUs lógicas e 2,0 TiB de RAM. Os seis métodos sem PR foram executados num lote de 840 rodadas, distribuídas entre dez processos paralelos na CPU, e os dois métodos com PR, num segundo lote de 280 rodadas, com as mesmas sementes e os mesmos limites de tempo, mas num código reimplementado (Seção~\ref{subsec:efeito_pr}). Além disso, um código notebook foi gerado para rodar no Google Colab com Gulosa, GRASP e GA.
+
+\subsection{Métricas de avaliação}
+\label{subsec:metricas}
+
+Para cada combinação entre instância e método, foram registrados o melhor valor inicial encontrado pela heurística construtiva, denotado por BIni, o melhor valor encontrado durante as dez rodadas, denotado por Best, o pior valor encontrado, denotado por Max, o valor médio dos melhores resultados das rodadas, denotado por AvgV, o desvio padrão desses valores, denotado por StdV, e o tempo médio de execução, denotado por AvgT.
+
+O indicador Gap foi calculado em relação ao melhor valor inicial encontrado pela heurística construtiva, conforme
+\[
+\text{Gap} = \frac{\text{BIni} - \text{Best}}{\text{Best}} \times 100\%.
+\]
+Na gulosa, toda solução é uma construção, e o Gap é nulo.
+
+\subsection{Evolução entre versões}
+\label{subsec:versoes}
+
+O código passou por quatro versões antes do lote com PR, e os custos da Versão 3 são os dos seis métodos sem PR nas Tabelas~\ref{tab:resumo}, \ref{tab:resultados} e~\ref{tab:resultados-cont}.
+
+A Versão 0 foi executada no Google Colab, apenas na \textit{toy}, com parada após 400 avaliações viáveis por rodada, e o GRASP + SA com grafos obteve o menor custo da instância nas 10 sementes. Na Versão 1, os métodos passaram a parar pelo tempo e foram executados no servidor, nas 14 instâncias. A gulosa obteve a menor média em 8 das 13 instâncias, e o GRASP e o GRASP + SA ficaram de 78\% a 185\% acima do menor custo de cada instância, por três causas. A nota da lista restrita cobrava todo o custo fixo do primeiro cliente de cada facilidade, com $\alpha = 0{,}35$ quase todas as facilidades entravam na lista, e a temperatura inicial do SA, $T_0 = 100$, era pequena diante de custos de dezenas a centenas de milhares.
+
+A Versão 2 adotou o custo incremental $\rho_{ij}$, $\alpha = 0{,}05$ e, no GRASP + SA, $T = \tau\, Z(s_0)$, e o GRASP e o GRASP + SA caíram para 8\% a 22\% acima do menor custo. A Versão 3 acrescentou o fechamento ou a substituição de facilidade às buscas locais e o GRASP com grafos sem SA, e substituiu o GA pela versão da Seção~\ref{sec:populacional}; o custo médio do GA caiu de 16,9\% a 49,5\% por instância e, na I\_1000, de cerca de 760 mil para 383.386. Por fim, o \textit{path-relinking} foi acrescentado ao GRASP com grafos e ao GA da Versão 3. Manter as sementes, as instâncias e os limites de tempo entre as versões permitiu atribuir cada mudança de custo a uma mudança de código.
+
+\subsection{Comparação entre os métodos}
+\label{subsec:analise}
+
+A Tabela~\ref{tab:resumo} apresenta o resumo do valor AvgV obtido nas dez rodadas de cada método, e as Tabelas~\ref{tab:resultados} e~\ref{tab:resultados-cont}, no Apêndice~\ref{ap:tabelas}, apresentam as demais métricas. Todas as combinações avaliadas produziram dez soluções viáveis. A Tabela~\ref{tab:resumo} destaca em negrito, para cada instância, o menor valor de AvgV. Na instância \textit{toy}, sete dos oito métodos obtiveram o mesmo AvgV, 7.932, e por isso foram destacados.
+
+\input{tables/final_resumo.tex}
+
+Considerando as treze instâncias não triviais, o GA apresentou o menor AvgV e o menor Best da I\_50 à I\_300, com médias de 0,5\% a 2,3\% menores que as do GRASP + PR com grafos. Da I\_400 em diante, o GRASP + PR com grafos apresentou o menor AvgV em todas as instâncias e o menor Best em seis delas; a exceção ocorreu na instância I\_700, em que o menor Best foi do GRASP com grafos sem PR. A vantagem do GRASP + PR com grafos sobre o GA tende a crescer com a instância, de 2,8\% na I\_400 a 9,5\% na I\_1000.
+
+Na instância I\_1000, o GA tem o maior Gap, 7,59\%, contra 4,61\% do GRASP + PR com grafos, embora o seu custo médio seja maior. Isso ocorre porque o Gap mede a melhoria sobre a construção do próprio método, e não a qualidade da solução.
+
+Nas instâncias avaliadas, a representação por ligações e a busca local do GRASP produziram soluções de melhor qualidade média nas instâncias maiores, e o GA, nas menores. Na última linha da Tabela~\ref{tab:resumo}, o GRASP + PR com grafos tem o melhor posto médio, 1,54, seguido do GA, com 2,62, e o GRASP matricial, o GRASP + SA e a gulosa ocupam sempre as três últimas posições. Partindo da mesma construção, o GRASP com grafos tem custos médios de 4,6\% a 16,3\% menores que os do GRASP matricial, e quase toda essa diferença já aparece na solução inicial, com a ampliação das ligações e o fluxo de custo mínimo (Seção~\ref{subsec:matricial}). O SA não trouxe ganho. No GRASP matricial, a temperatura $\tau\, Z(s_0)$ aceita a maioria das pioras, e o custo médio piorou de 2,9\% a 5,6\%; com grafos, $T_0 = 100$ é pequena diante dos custos, e as médias com e sem SA diferem em no máximo 0,8\%.
+
+Como todos os métodos param pelo limite de tempo, os tempos médios diferem dos limites em no máximo 0,02~s, e a comparação de qualidade foi feita com o mesmo tempo, embora não com o mesmo número de avaliações. Na I\_1000, por exemplo, o GRASP com grafos avalia 238 soluções por rodada, cerca de 200 vezes menos que o GRASP matricial.
+
+A variabilidade dos resultados foi analisada por meio do desvio padrão. O StdV não passa de 1,2\% do AvgV em nenhum método. Entre os dois métodos de melhor desempenho, o GRASP + PR com grafos apresentou menor desvio padrão em 9 das 13 instâncias, e o GA, nas instâncias I\_100, I\_150, I\_400 e I\_900, embora isso não tenha alterado a ordem entre os valores médios. Pelo teste de Mann-Whitney bilateral, ao nível de 5\%, a diferença entre o GA e o GRASP + PR com grafos é significativa em 12 das 13 instâncias, exceto na I\_50.
+
+\subsection{Efeito do path-relinking}
+\label{subsec:efeito_pr}
+
+A Figura~\ref{fig:melhoria-pr} compara as versões dos métodos com e sem \textit{path-relinking}. Valores positivos indicam melhoria média em relação à solução construtiva gulosa, isto é, a redução do AvgV em relação ao BIni de cada método, $(\text{BIni} - \text{AvgV}) / \text{BIni} \times 100\%$. Como o BIni é a melhor construção do próprio método, a figura mostra quanto a busca melhora as construções, e não compara a qualidade entre métodos. O GA sem PR tem a maior redução em todas as instâncias, embora o GRASP + PR com grafos tenha o menor AvgV da I\_400 em diante (Tabela~\ref{tab:resumo}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/final_melhoria_bini.pdf}
+\caption{Melhoria média em relação à solução construtiva gulosa. O GRASP com grafos sem PR é representado por linha azul tracejada e quadrados, o GRASP + PR com grafos por linha azul contínua e círculos, o GA sem PR por linha vermelha tracejada e triângulos, e o GA + PR por linha vermelha contínua e losangos. As barras indicam $\pm$StdV.}
+\label{fig:melhoria-pr}
+\end{figure}
+
+As duas versões do GRASP e as duas versões do Algoritmo Genético melhoraram, em média, as soluções construtivas. No GRASP com grafos, o \textit{path-relinking} reduziu o custo médio nas 13 instâncias, de 0,5\% a 1,8\%, e a curva contínua azul fica acima da tracejada, ou seja, a busca com PR melhora mais a construção. No GA, o \textit{path-relinking} aumentou o custo médio em todas as instâncias, de 1,3\% a 5,2\%, e a curva contínua vermelha fica abaixo da tracejada. No GRASP, cada estado intermediário é avaliado pelo fluxo de custo mínimo, que reotimiza as quantidades; no GA, a decodificação gulosa pode transformar cromossomos intermediários em soluções pouco relacionadas às extremidades, pois a mudança de posição de um cliente altera as capacidades livres para todos os clientes seguintes.
+
+Essa comparação tem, porém, uma ressalva. Os métodos com PR foram executados num código reimplementado, e o GA + PR avaliou de 4,5 a 7,2 vezes menos soluções por rodada que o GA, enquanto o GRASP + PR com grafos avaliou de 1,4 a 1,7 vez mais que o GRASP com grafos. Como o \textit{path-relinking} sozinho não explica essas diferenças, a Figura~\ref{fig:melhoria-pr} mede o efeito conjunto do \textit{path-relinking} e da implementação, e separar os dois efeitos exige executar os métodos sem PR no mesmo código.
+
+\section{Conclusões e sugestões futuras}
+\label{sec:conclusao}
+
+Este trabalho teve como objetivo avaliar a aplicação de uma metaheurística ponto a ponto e de uma metaheurística populacional ao problema de localização capacitada de múltiplas fontes com incompatibilidades entre clientes. Foram implementadas as variantes GRASP e Algoritmo Genético, com e sem \textit{path-relinking}, considerando uma representação específica para as restrições de capacidade, demanda e incompatibilidade, além de uma heurística gulosa e de variantes matriciais e com Simulated Annealing, num total de oito métodos desenvolvidos em quatro versões. Nas quatorze instâncias da disciplina, com dez sementes por método e limite de tempo definido pelo número de facilidades, todas as 1.120 execuções produziram soluções viáveis.
+
+Os resultados indicaram que o GRASP + PR com grafos apresentou o melhor desempenho nas instâncias com 400 facilidades ou mais e o melhor posto médio entre os oito métodos. Esse comportamento pode ser associado à combinação entre a construção gulosa aleatorizada, a busca local sobre as ligações entre clientes e facilidades, a reotimização das quantidades pelo fluxo de custo mínimo e a intensificação realizada pelo \textit{path-relinking}. A representação por conjuntos de ligações também permitiu tratar as incompatibilidades diretamente durante a geração das soluções vizinhas e, partindo da mesma construção, reduziu o custo médio do GRASP matricial em 4,6\% a 16,3\%. O Simulated Annealing, por outro lado, não trouxe ganho com nenhuma das duas calibrações testadas.
+
+O Algoritmo Genético também encontrou soluções competitivas, especialmente nas instâncias menores, em que obteve os menores custos médios, da I\_50 à I\_300. Entretanto, a inclusão do \textit{path-relinking} não produziu melhoria para essa representação, pois o GA + PR apresentou custo médio maior que o GA em todas as instâncias. A reconexão entre cromossomos pode ter introduzido soluções intermediárias pouco compatíveis com a decodificação construtiva do Algoritmo Genético, mas o efeito está misturado às diferenças de implementação entre os lotes e precisa ser confirmado.
+
+A principal dificuldade do desenvolvimento foi representar simultaneamente a demanda divisível, as capacidades das facilidades e as incompatibilidades entre clientes. Uma alteração em uma facilidade pode exigir redistribuir parte da demanda e modificar várias alocações.
+
+Outra dificuldade foi equilibrar diversificação e intensificação dentro do limite de tempo. Nas instâncias menores, o algoritmo consegue realizar um número maior de avaliações, enquanto nas instâncias maiores o tempo é consumido por decodificações e resoluções de redes mais complexas. O aumento do tamanho da instância também não aproximou os métodos. O GA, melhor nas instâncias pequenas, foi o que mais perdeu qualidade com a dimensão, enquanto os métodos com grafos, que avaliam poucas soluções nas instâncias grandes, mantiveram os menores custos médios.
+
+Como trabalhos futuros, uma possibilidade é executar o GRASP com grafos e o GA sem \textit{path-relinking} no mesmo código do lote com PR, para isolar o efeito da reconexão, e realizar uma calibração sistemática dos parâmetros do \textit{path-relinking}, incluindo o tamanho da lista elite, a distância mínima entre soluções, o número de passos e a frequência de aplicação. No Algoritmo Genético, também seria importante investigar uma representação alternativa para a reconexão, considerando diretamente as alocações ou as facilidades abertas, em vez de modificar somente a ordem dos clientes e suas facilidades preferenciais.
+
+Outras extensões são testar operadores de vizinhança adicionais no GRASP, operadores de cruzamento específicos para as incompatibilidades e taxas adaptativas de mutação e de imigrantes, conforme o nível de estagnação. Também seria útil comparar os resultados com limitantes inferiores obtidos por métodos exatos e variar a densidade de incompatibilidades, a distribuição das demandas e a relação entre custos fixos, capacidades e custos de transporte, para identificar em quais características das instâncias cada metaheurística apresenta vantagem.
+
+\section*{Agradecimentos}
+
+Os autores agradecem ao Programa de Engenharia de Sistemas e Computação (PESC) da COPPE/UFRJ pelo suporte acadêmico e pela oportunidade de desenvolvimento deste trabalho. Agradecem também ao monitor Bruno Schelk pelo apoio e pelas contribuições ao longo da disciplina de Metaheurística.
+
+\bibliographystyle{sbpo}
+\bibliography{refs}
+
+\appendix
+
+\section{Pseudocódigos}
+\label{ap:pseudocodigos}
+
+Este apêndice apresenta os pseudocódigos dos procedimentos implementados no experimento computacional. Os algoritmos são apresentados de forma abstraída, preservando as principais etapas utilizadas no código-fonte.
+
+\input{algorithms/final_construtiva.tex}
+\input{algorithms/final_grasp_grafos.tex}
+\input{algorithms/final_ga.tex}
+\input{algorithms/path_relinking.tex}
+
+\section{Tabelas}
+\label{ap:tabelas}
+
+\input{tables/final_parametros.tex}
+% Tabelas geradas por scripts/gerar_tabelas_final.py a partir dos resumos da
+% Versão 3 e do lote com PR.
+\input{tables/final_resultados.tex}
+
+\end{document}

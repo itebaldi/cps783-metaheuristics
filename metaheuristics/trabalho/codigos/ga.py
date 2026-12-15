@@ -554,7 +554,7 @@ def avaliar_cromossomo(
     """
     alocacao = _decodificar(instancia, cromossomo)
     if alocacao is None:
-        registro.verificar_prazo()
+        registro.verificar_tempo_limite()
         return None
     abertas = facilidades_usadas(alocacao)
     return registro.avaliar(instancia, alocacao, abertas, inicial=inicial)

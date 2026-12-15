@@ -1,0 +1,36 @@
+% Algoritmo 2 do artigo final da Luciana (Metaheuristica_artigoFINAL.pdf). A
+% linha das facilidades disponíveis segue o código: elas alternam entre os
+% reinícios, em vez de serem sorteadas.
+\begin{algorithm}[!htbp]
+\caption{GRASP com representação por ligações e busca local}
+\label{alg:grasp-grafos}
+\KwIn{Instância, semente aleatória e limite de tempo}
+\KwOut{Melhor solução encontrada}
+Construir o grafo de conflitos entre os clientes\;
+Inicializar a lista elite $E$\;
+Inicializar o melhor custo global\;
+\While{não atingir o limite de tempo}{
+    Selecionar as facilidades disponíveis: as de menor razão $f_j/C_j$ nos reinícios pares e todas nos ímpares\;
+    Construir uma solução inicial por meio do Algoritmo~\ref{alg:construcao}\;
+    \If{a construção for viável}{
+        Transformar a alocação em conjuntos de ligações\;
+        Adicionar ligações admissíveis entre facilidades e clientes\;
+        Resolver a rede de transporte de custo mínimo\;
+        \For{$k \gets 1$ \KwTo o número máximo de passos da busca local}{
+            Gerar uma solução vizinha por alteração de ligações, fechamento ou substituição de facilidade\;
+            Resolver a rede de transporte associada\;
+            \If{a solução vizinha for viável e tiver custo menor}{
+                Aceitar a solução vizinha\;
+            }
+        }
+        Inserir a solução localmente ótima na lista elite\;
+        \If{houver uma solução guia adequada na lista elite}{
+            Aplicar o \textit{path-relinking} entre a solução corrente e a guia\;
+            Aplicar novamente a busca local à melhor solução religada\;
+            Atualizar a lista elite\;
+        }
+        Atualizar a melhor solução global\;
+    }
+}
+\KwRet{melhor solução global}\;
+\end{algorithm}

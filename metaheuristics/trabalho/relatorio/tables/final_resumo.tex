@@ -1,0 +1,29 @@
+\begin{table}[!htbp]
+\centering
+\caption{Custo médio (AvgV) das 10 rodadas de cada método. Em negrito, o menor custo médio da instância. Na última linha, o posto médio de cada método nas 13 instâncias da I\_50 à I\_1000, ordenando os oito pelo custo médio, com posto 1 para o menor.}
+\label{tab:resumo}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Instância & \begin{tabular}[b]{@{}c@{}}Gulosa\end{tabular} & \begin{tabular}[b]{@{}c@{}}GRASP\end{tabular} & \begin{tabular}[b]{@{}c@{}}GRASP\\+ SA\end{tabular} & \begin{tabular}[b]{@{}c@{}}GRASP\\grafos\end{tabular} & \begin{tabular}[b]{@{}c@{}}GRASP + SA\\grafos\end{tabular} & \begin{tabular}[b]{@{}c@{}}GRASP + PR\\grafos\end{tabular} & \begin{tabular}[b]{@{}c@{}}GA\end{tabular} & \begin{tabular}[b]{@{}c@{}}GA + PR\end{tabular} \\
+\midrule
+\textit{toy} & \textbf{7.932} & \textbf{7.932} & 7.943 & \textbf{7.932} & \textbf{7.932} & \textbf{7.932} & \textbf{7.932} & \textbf{7.932} \\
+I\_50 & 41.473 & 31.526 & 33.066 & 30.074 & 30.165 & 29.564 & \textbf{29.425} & 29.803 \\
+I\_100 & 79.118 & 61.396 & 64.454 & 56.211 & 56.473 & 55.422 & \textbf{54.557} & 55.684 \\
+I\_150 & 94.448 & 76.982 & 81.102 & 69.549 & 70.116 & 68.584 & \textbf{67.021} & 68.143 \\
+I\_200 & 134.804 & 102.900 & 108.635 & 92.503 & 92.307 & 90.792 & \textbf{89.703} & 93.231 \\
+I\_250 & 160.457 & 129.542 & 136.044 & 113.799 & 114.405 & 112.129 & \textbf{111.033} & 116.649 \\
+I\_300 & 158.604 & 141.186 & 148.143 & 124.486 & 124.456 & 122.337 & \textbf{120.514} & 126.800 \\
+I\_400 & 229.219 & 208.167 & 214.942 & 179.043 & 179.066 & \textbf{177.411} & 182.359 & 191.749 \\
+I\_500 & 255.947 & 244.906 & 253.341 & 209.291 & 209.284 & \textbf{207.099} & 214.462 & 225.478 \\
+I\_600 & 317.701 & 288.812 & 298.579 & 245.212 & 245.146 & \textbf{242.923} & 256.860 & 266.902 \\
+I\_700 & 375.348 & 326.131 & 336.707 & 274.187 & 274.926 & \textbf{272.904} & 293.046 & 303.004 \\
+I\_800 & 381.805 & 386.249 & 397.361 & 324.954 & 324.253 & \textbf{321.102} & 349.306 & 359.669 \\
+I\_900 & 394.784 & 401.001 & 412.899 & 336.305 & 337.204 & \textbf{333.208} & 361.099 & 370.464 \\
+I\_1000 & 499.355 & 424.131 & 436.429 & 354.915 & 355.068 & \textbf{350.050} & 383.386 & 391.635 \\
+\midrule
+Posto médio & 7,69 & 6,15 & 7,15 & 3,08 & 3,31 & 1,54 & 2,62 & 4,46 \\
+\bottomrule
+\end{tabular}
+\end{table}

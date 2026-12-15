@@ -2,6 +2,9 @@
 
 ## Como usar este arquivo
 
+O plano original usa a numeração do artigo resumido. A atualização de 2026-12-13 registra
+a correspondência dos módulos de PR com a Seção 7 do artigo final.
+
 1. Leia as seções 1 a 6 inteiras antes de mexer no código. As decisões da seção 2 **já foram tomadas
    com a usuária**: não as rediscuta.
 2. Faça as etapas da seção 7 **em ordem**. Cada etapa tem um critério de pronto e os comandos que o
@@ -911,3 +914,24 @@ método não está no artigo e que estende `grasp_grafos` (Seção 6.2) ou `ga` 
 | 2026-12-12 | 7 — Docstrings de módulo, cabeçalhos de bloco e `__init__.py` | concluído | Docstrings, cabeçalhos e índice organizados pelas seções do artigo. Todas as linhas ficaram em até 85 colunas. Ruff check e format passaram nos 18 arquivos, 21 testes foram aprovados e 32/32 rodadas tiveram rastros idênticos. |
 | 2026-12-12 | 8 — Conferência final | concluído | Suíte inteira: 278 testes aprovados (27,11 s). Os 21 testes do pacote passaram e têm os mesmos nomes. Ruff check e format --check passaram nos 18 arquivos. Rastro final: 32/32 idênticas à referência local. AST sem saída e buscas sem nomes obsoletos ou importações privadas. Importações entre módulos, RegistroRodada, executar_rodada e lógica local do PR conferidos. git diff --check passou para as mudanças locais e as registradas no índice. git status apresentou os arquivos da refatoração, este plano, o .DS_Store original e os dois arquivos não rastreados em servidor/. |
 | 2026-12-12 | 8 — Contagem por arquivo | concluído | Resultado de `wc -l`: `__init__.py` (19), `construtiva.py` (358), `ga.py` (688), `ga_pr.py` (238), `grasp.py` (722), `grasp_grafos.py` (754), `grasp_pr_grafos.py` (241), `path_relinking.py` (197), `utils.py` (625). Total de **3842 linhas**. |
+
+## 11. Path Relinking no artigo final
+
+O arquivo `Metaheuristica_artigoFINAL.pdf` passou a descrever o PR na Seção 7 e nos pseudocódigos
+do Apêndice A. As referências abaixo atualizam a correspondência do PR da seção 8 deste plano.
+O índice identifica qual versão do artigo é usada em cada linha.
+
+| Seção do artigo final | Módulo | Correspondência |
+|---|---|---|
+| 7 — Path-Relinking | `path_relinking.py` | Lista elite, seleção da guia e reconexão mista (Algoritmo 4) |
+| 7.1 — Path-relinking aplicado ao GRASP | `grasp_pr_grafos.py` | Representação por ligações, fluxo de custo mínimo e nova busca local (Algoritmo 2) |
+| 7.2 — Path-relinking aplicado ao Algoritmo Genético | `ga_pr.py` | Representação por cromossomos, atualização da elite e intensificação a cada 20 gerações (Algoritmo 3) |
+
+O GRASP sorteia a guia da lista elite existente e oferece as candidatas do reinício depois da
+tentativa de reconexão. O Algoritmo 2 do PDF apresenta a oferta do ótimo local antes do sorteio.
+A organização do código preserva a ordem de execução usada nos experimentos.
+
+Em 2026-12-13 passaram os 278 testes da suíte, `ruff check`, `ruff format --check`
+e a verificação AST. A conferência repetiu 32/32 rodadas idênticas à referência local.
+Para acompanhar a renomeação local de `verificar_prazo` para `verificar_tempo_limite`, o
+registro de teste recebeu em memória o nome novo como alias do mesmo método de parada.

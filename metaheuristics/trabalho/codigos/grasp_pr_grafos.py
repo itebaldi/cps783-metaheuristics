@@ -1,13 +1,23 @@
 """GRASP with graphs and mixed path relinking.
 
+Final article: Section 7.1, "Path-relinking aplicado ao GRASP",
+Algorithm 2 (Appendix A).
+
 After each local search, a guide from the elite pool supplies alternative
 customer sets for the facilities. Copying an entire set preserves the
 conflict constraints within that facility. A min-cost flow checks whether
 the new links can carry all demand and gives the cost of the allocation.
 The best feasible intermediate solution starts another local search.
 
-This extension of ``grasp_grafos`` (Section 6.2, subsec:grasp_sa_grafos) is
-outside the article.
+Correspondence with the article
+-------------------------------
+- ``diferencas_ligacoes`` and ``distancia_ligacoes`` compare the facility
+  sets L_j. ``aplicar_ligacao`` copies one set from the guide.
+- ``_reconectar_ligacoes`` evaluates each intermediate through
+  ``grasp_grafos.fluxo_minimo`` and retains the best feasible allocation.
+- ``_buscar`` runs the restarts and the second local search. It offers
+  the local optima to the elite pool after trying to relink with a guide
+  from the existing pool. ``executar_grasp_pr_grafos`` runs this variant.
 """
 
 import random
@@ -44,6 +54,11 @@ PASSOS_RECONEXAO = 20
 
 AMOSTRA_RECONEXAO = 8
 """Maximum moves sampled at each relinking step."""
+
+
+# ---------------------------------------------------------------------------
+# Link representation and moves (Section 7.1)
+# ---------------------------------------------------------------------------
 
 
 def diferencas_ligacoes(
@@ -115,6 +130,11 @@ def distancia_ligacoes(
     )
 
 
+# ---------------------------------------------------------------------------
+# Relinking and local search (Section 7.1, Algorithm 2)
+# ---------------------------------------------------------------------------
+
+
 def _reconectar_ligacoes(
     otimo: SolucaoElite[Ligacoes],
     guia: SolucaoElite[Ligacoes],
@@ -131,7 +151,7 @@ def _reconectar_ligacoes(
         nonlocal melhor
         solucao = fluxo_minimo(instancia, grafo_conflitos, ligacoes)
         if solucao is None:
-            registro.verificar_prazo()
+            registro.verificar_tempo_limite()
             return None
         alocacao, abertas, custo = solucao
         registro.registrar(custo, alocacao, abertas)
@@ -163,7 +183,7 @@ def _buscar(instancia: Instancia, semente: int, registro: RegistroRodada) -> Non
     elite: list[SolucaoElite[Ligacoes]] = []
 
     for reinicio in count():
-        registro.verificar_prazo()
+        registro.verificar_tempo_limite()
         disponiveis = abertas_pela_razao if reinicio % 2 == 0 else todas
         solucao = construir_solucao_ligacoes(
             instancia,
@@ -202,7 +222,7 @@ def _buscar(instancia: Instancia, semente: int, registro: RegistroRodada) -> Non
                 registro,
             )
             if religada is not None:
-                registro.verificar_prazo()
+                registro.verificar_tempo_limite()
                 solucao = busca_local_ligacoes(
                     instancia,
                     grafo_conflitos,

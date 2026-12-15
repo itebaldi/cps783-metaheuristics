@@ -1,0 +1,25 @@
+% Algoritmo 4 do artigo final da Luciana (Metaheuristica_artigoFINAL.pdf).
+\begin{algorithm}[!htbp]
+\caption{\textit{Path-relinking} entre soluções de elite}
+\label{alg:path-relinking}
+\KwIn{Solução corrente $s$, solução guia $g$, lista elite e limite de passos}
+\KwOut{Melhor solução intermediária viável}
+Selecionar a extremidade de menor custo como solução corrente\;
+Inicializar a melhor solução intermediária\;
+\For{$k \gets 1$ \KwTo o número máximo de passos}{
+    Identificar as características em que a solução corrente difere da solução guia\;
+    Amostrar no máximo oito movimentos possíveis\;
+    \ForEach{movimento amostrado}{
+        Aplicar o movimento em direção à solução guia\;
+        Avaliar a solução intermediária\;
+    }
+    \eIf{existirem soluções intermediárias viáveis}{
+        Selecionar a de menor custo\;
+        Atualizar a melhor solução encontrada no caminho\;
+    }{
+        Avançar utilizando a primeira solução intermediária disponível\;
+    }
+    Alternar a extremidade que realiza o próximo movimento\;
+}
+\KwRet{melhor solução intermediária viável}\;
+\end{algorithm}
